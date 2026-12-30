@@ -1,10 +1,6 @@
 # Known issues
 
-These apply to v0.6.
-
-## 60 Hz option in four regional versions
-
-"Always 60 Hz (NTSC)" does not skip the PAL / NTSC question in the Italian versions of PES 4 and PES 5 and in the French and German versions of PES 6. Choose 60 Hz (NTSC) in the game instead. A fix is ready for the next version.
+These apply to v0.6 Hotfix 1.
 
 ## Real consoles: radar missing or broken
 

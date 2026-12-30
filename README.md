@@ -8,7 +8,7 @@ Emulators can already widen the 3D picture. These patches also take care of ever
 
 > **No new game content.** Teams, players, kits, balls and stadiums stay as they are on your disc.
 
-**[Download the latest version](https://github.com/NikoLiberty4/WEPES-PS2-WidescreenPatch/releases/latest)**: v0.6, with Hotfix 1 for PES 1, PES 2 and most of their Winning Eleven versions.
+**[Download the latest version](https://github.com/NikoLiberty4/WEPES-PS2-WidescreenPatch/releases/latest)**: v0.6 Hotfix 1.
 
 Looking for the PC version of PES 6? It has its own patch: [PES6-PC-WidescreenPatch](https://github.com/NikoLiberty4/PES6-PC-WidescreenPatch).
 
@@ -38,7 +38,7 @@ Looking for the PC version of PES 6? It has its own patch: [PES6-PC-WidescreenPa
 |---|---|
 | Broadcasting camera | The TV / Broadcasting cameras show more of the pitch: about 31 % further out in PES 1 and 2, 40 % in PES 3 and 35 % from PES 4 on. The other cameras stay the same up to PES 3; from PES 4 on, Close, Normal, Far and Wide are 5 % further out |
 | Max level of detail | Players always use their most detailed model. From PES 5 on, Normal and Wide cameras also show the crowd, and the grass stays sharp in the distance |
-| 60 Hz / Always 60 Hz (NTSC) | The game runs at 60 Hz without asking. In v0.6 this does not work in four regional versions; see [known issues](TODO.md) |
+| 60 Hz / Always 60 Hz (NTSC) | The game runs at 60 Hz without asking |
 
 The table below shows which options each game has.
 
