@@ -8,7 +8,7 @@ Emulators can already widen the 3D picture. These patches also take care of ever
 
 > **No new game content.** Teams, players, kits, balls and stadiums stay as they are on your disc.
 
-**Current version: v0.6** (with Hotfix 1 for PES 1, PES 2 and most of their Winning Eleven versions).
+**[Download the latest version](https://github.com/NikoLiberty4/WEPES-PS2-WidescreenPatch/releases/latest)**: v0.6, with Hotfix 1 for PES 1, PES 2 and most of their Winning Eleven versions.
 
 Looking for the PC version of PES 6? It has its own patch: [PES6-PC-WidescreenPatch](https://github.com/NikoLiberty4/PES6-PC-WidescreenPatch).
 
@@ -120,7 +120,7 @@ Games marked with * are built from a tested version of the same game, but have n
 
 You need PCSX2 2.0 or newer, or ARMSX2 on macOS.
 
-1. **Download the patches:** press the green **Code** button at the top of this page, then **Download ZIP**, and extract it.
+1. **Download the ZIP of your game** from the [latest release](https://github.com/NikoLiberty4/WEPES-PS2-WidescreenPatch/releases/latest) and extract it. Its name starts with the folder name in the [table above](#supported-games), for example `PES6ES` for the Spanish version of PES 6.
 2. **Open the patches folder of the emulator.** In PCSX2: **Tools > Open Data Directory**, then the `patches` folder. Create it if it is not there.
 
    | System | Usual place |
@@ -130,7 +130,7 @@ You need PCSX2 2.0 or newer, or ARMSX2 on macOS.
    | macOS | `~/Library/Application Support/PCSX2/patches` |
    | ARMSX2 on macOS | `~/Library/Application Support/ARMSX2/patches` |
 
-3. **Copy the `.pnach` files of your game** into it, for example those in `PES6/PES6`. Leave out the `android` folder, and do not rename the files.
+3. **Copy the `.pnach` files from the ZIP's `Desktop` folder** into it. Do not rename them.
 4. **Switch off the emulator's own "Enable Widescreen Patches"** option, because this patch already does that job.
 5. **Set the aspect ratio** to *Widescreen (16:9)* or *Auto Standard (4:3/3:2 Progressive)*.
 6. **Choose the optional patches:** right-click the game > **Properties** > **Patches**, and tick the ones you want. The widescreen patch switches itself on.
@@ -142,9 +142,10 @@ You need PCSX2 2.0 or newer, or ARMSX2 on macOS.
 
 ARMSX2 on Android loads one patch file per game, so everything is in a single file. The PES 1 and PES 2 families have only been tested on a computer so far.
 
-1. Copy the file from your game's `android` folder, for example `PES6/PES6/android/SLES-54203_7D2AF924.pnach`, into the `patches` folder in ARMSX2's data folder. Do not rename it.
-2. Switch off the emulator's own widescreen patches.
-3. Start the game.
+1. Download the ZIP of your game from the [latest release](https://github.com/NikoLiberty4/WEPES-PS2-WidescreenPatch/releases/latest) and extract it.
+2. Copy the `.pnach` file from the ZIP's `Android` folder into the `patches` folder in ARMSX2's data folder. Do not rename it.
+3. Switch off the emulator's own widescreen patches.
+4. Start the game.
 
 All the optional patches of the game are always on in this file. To leave one out, open the file in a text editor and delete its section, from its `// SECTION` heading to the next one or to the end of the file. Only delete sections with `OPTIONAL` in their heading.
 
