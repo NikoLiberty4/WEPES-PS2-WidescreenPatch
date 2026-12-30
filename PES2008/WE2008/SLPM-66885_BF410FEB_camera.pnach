@@ -1,0 +1,79 @@
+gametitle=World Soccer Winning Eleven 2008 [SLPM-66885] (J) CRC BF410FEB
+comment=Broadcasting camera: the Broadcasting, Broadcasting 2 and Broadcasting 3 camera types zoom out 35% from a 25% higher camera; Close, Normal, Far and Wide zoom out 5%
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The Broadcasting, Broadcasting 2 and Broadcasting 3 cameras zoom out 35% from a 25% higher camera;
+//               Close, Normal, Far and Wide zoom out 5%.
+// Type:         [3D] camera only; no effect on menus or the HUD.
+// Use with:     the widescreen pnach.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; the
+//               routine at 000FF200 is new code placed in unused memory.
+//
+// CONTENTS
+//   1 [3D] Broadcasting zooms out 35%; Close, Normal, Far and Wide 5%
+//   2 [3D] Broadcasting 2 and 3 zoom out 35%
+//   3 [3D] Kick-off intro ends at the new zoom
+//   4 [3D] Broadcasting cameras 25% higher
+
+[Broadcasting camera]
+author=NikoLiberty4
+description=The Broadcasting, Broadcasting 2 and Broadcasting 3 camera types zoom out 35% from a 25% higher camera; Close, Normal, Far and Wide zoom out 5%
+
+// ---- 1 [3D] Broadcasting zooms out 35%; Close, Normal, Far and Wide 5% ----
+// Why:    On the wider 16:9 screen the cameras still frame the play as tightly as on 4:3; zooming out shows more of the
+//         pitch around the ball.
+// Change: Wider views:
+//         - Broadcasting (camera type 5): 35% wider;
+//         - Close, Normal, Far and Wide (types 0-3): 5% wider.
+// How:    The camera code passes focal length 1430 to the projection setup. A routine at 000FF200 passes 1059.3 instead
+//         (1430 / 1.35) when the camera type at 005B5803 is 5, and 1361.9 (1430 / 1.05) for types 0-3, which go through
+//         the same code.
+patch=1,EE,001FF364,word,0C03FC80 //3C0244B2 (lui v0,0x44B2 -> jal 000FF200)
+patch=1,EE,001FF368,word,00000000 //3442C000
+patch=1,EE,000FF200,word,3C0244B2 //00000000 (v0 = 1430.0)
+patch=1,EE,000FF204,word,3442C000 //00000000
+patch=1,EE,000FF208,word,3C03005B //00000000 (camera type)
+patch=1,EE,000FF20C,word,90635803 //00000000
+patch=1,EE,000FF210,word,2C610004 //00000000 (sltiu at,v1,4: Close, Normal, Far or Wide?)
+patch=1,EE,000FF214,word,10200003 //00000000
+patch=1,EE,000FF218,word,2463FFFB //00000000
+patch=1,EE,000FF21C,word,3C0244AA //00000000 (v0 = 1361.9)
+patch=1,EE,000FF220,word,34423CF4 //00000000
+patch=1,EE,000FF224,word,14600003 //00000000 (Broadcasting?)
+patch=1,EE,000FF228,word,00000000 //00000000
+patch=1,EE,000FF22C,word,3C024484 //00000000 (v0 = 1059.26)
+patch=1,EE,000FF230,word,3442684C //00000000
+patch=1,EE,000FF234,word,03E00008 //00000000
+patch=1,EE,000FF238,word,00000000 //00000000
+
+// ---- 2 [3D] Broadcasting 2 and 3 zoom out 35% ----
+// Change: Broadcasting 2 and 3 (camera types 6 and 7) are 35% wider.
+// How:    They have their own camera code: focal length 1960 -> 1448 at every site.
+patch=1,EE,002015E8,word,3C0244B5 //3C0244F5
+patch=1,EE,00201634,word,3C0244B5 //3C0244F5
+patch=1,EE,00201A04,word,3C0244B5 //3C0244F5
+patch=1,EE,002027F4,word,3C0244B5 //3C0244F5
+patch=1,EE,00202B38,word,3C0244B5 //3C0244F5
+
+// ---- 3 [3D] Kick-off intro ends at the new zoom ----
+// Why:    The kick-off intro animates the zoom from 8800 down to a stored target (1960 for Broadcasting 2 and 3, 1430
+//         for the others); with only live play patched, the view jumped when play started.
+// Change: The intro ends at the patched zoom, so there is no jump at kick-off.
+// How:    The target is set at 0020611C to 00206130: Broadcasting 2 and 3 get 1448 (lui 44B5); the other types call the
+//         routine at 000FF200 and store its result (sw v0 instead of v1).
+patch=1,EE,0020611C,word,3C0344B5 //3C0344F5 (pre-kickoff zoom target, Broadcasting 2/3: 1960 -> 1448)
+patch=1,EE,00206128,word,0C03FC80 //3C0344B2 (pre-kickoff zoom target, other types: lui v1,0x44B2 -> jal 000FF200, same focal as live play)
+patch=1,EE,0020612C,word,00000000 //3463C000
+patch=1,EE,00206130,word,AF82A8DC //AF83A8DC (sw v0 instead of v1)
+
+// ---- 4 [3D] Broadcasting cameras 25% higher ----
+// Why:    A wider view from the same height looks flatter, so the camera is raised too.
+// Change: Broadcasting, Broadcasting 2 and Broadcasting 3 are 25% higher.
+// How:    Each camera type has an entry in the camera settings table; the Broadcasting entry (type 5) holds the camera
+//         height -3835, now -4794. Broadcasting 2 and 3 (types 6 and 7) have their own height, -3584 -> -4480 (a
+//         float).
+patch=1,EE,003C27B0,short,ED46 //F105 (-3835 -> -4794)
+patch=1,EE,003C5CA4,word,C58C0000 //C5600000 (-3584.0 -> -4480.0)

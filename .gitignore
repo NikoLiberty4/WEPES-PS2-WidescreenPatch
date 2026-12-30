@@ -1,0 +1,26 @@
+# Game discs
+*.iso
+*.chd
+*.bin
+*.cue
+# Boot files (SLES_542.03 ...): the game's own executable with the patches built in
+S???_???.??
+# Release ZIPs: most hold boot files. The release texts beside them are kept
+*.zip
+.DS_Store
+# work/: the scripts that make the patches, their settings and their texts. Everything else there (the games' executables,
+# memory dumps, savestates, pictures, logs, old versions) stays out
+/work/**
+!/work/**/
+!/work/**/*.py
+!/work/**/*.sh
+!/work/**/*.swift
+!/work/**/*.c
+!/work/tools/*.json
+!/work/*/cfg.json
+!/work/docs/**/*.txt
+!/work/pes2/README.txt
+!/work/pes2/prod_head.txt
+/work/bak*/
+/work/**/bak*/
+/work/hw/backup*/

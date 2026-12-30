@@ -1,0 +1,22 @@
+gametitle=Pro Evolution Soccer 3 [SLES-51912] (E) CRC 32DC1660
+comment=Broadcasting camera: the TV1, TV2 and TV3 camera types zoom out 35% from a 15% higher camera, and Close, Normal, Far and Wide keep their original zoom
+
+// [3D] Everything in this file is a 3D rendering fix (camera projection); it has no effect on menus or the HUD.
+// Use it together with the widescreen pnach.
+
+[Broadcasting camera]
+author=NikoLiberty4
+description=The TV1, TV2 and TV3 camera types zoom out 35% from a 15% higher camera; Close, Normal, Far and Wide keep their original zoom
+
+// Camera types (byte at 01306D5A): 0-2 Close, Normal and Far, 3 Wide, 4 TV1, 5 TV2, 6 TV3,
+// 7 Zoom, 8-10 Vertical. Types 0-4 and 7 share one case of the camera code, which passes focal length 1800 to the
+// projection setup. A routine at 000FF200 passes 1333.3 instead for TV1 (1800 / 1.35, a 35% wider view); Close,
+// Normal, Far, Wide and Zoom keep 1800.
+@@ P 1-12 @@
+
+// TV2 and TV3 (camera types 5 and 6) have their own camera code: focal length 1760 -> 1304 (35% wider view)
+@@ P 13-24 @@
+
+// Height: each camera type has an entry in the camera settings table (18 bytes per type, at 01268D20); the TV1 entry
+// (type 4) holds the camera height -5248. It is now -6035, 15% higher. TV2 and TV3 have their own height, -3584 -> -4122.
+@@ P 25-26 @@

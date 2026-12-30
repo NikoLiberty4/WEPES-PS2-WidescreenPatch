@@ -1,0 +1,683 @@
+gametitle=World Soccer Winning Eleven 8 International [SLUS-21117] (U) CRC 8B645E10
+comment=16:9 widescreen with an unstretched HUD, max level of detail and Broadcasting camera (all-in-one file for ARMSX2 Android)
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The 3D fills the 16:9 screen; menus and backgrounds reach the screen edges; the HUD, text and icons
+//               keep their 4:3 proportions; the scoreboard and set-piece icon move toward the corners.
+// Included:     All in one file. Sections 1-2 are the widescreen patch and must stay; the other sections are optional
+//               patches (Max level of detail, Broadcasting camera), always on here. To leave one out, delete it from
+//               its SECTION banner to the next banner or to the end of the file.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; the long
+//               runs at 000FE000 and 000FF780-000FFB0F are new code placed in unused memory.
+// Tags:         [3D] 3D rendering, [UI] menus and boot screens, [HUD] in-match overlay, [UI+HUD] code shared by both.
+//
+// CONTENTS
+//   Section 1 - [3D] 3D RENDERING
+//     1.1 [3D] Hor+ widescreen projection
+//   Section 2 - [UI/HUD] 2D RENDERING (menus, boot screens and the in-match HUD)
+//     2.1 [UI+HUD] 2D squeeze in the sprite vertex converters
+//     2.2 [HUD] Player markers stay over the players
+//     2.3 [HUD] Radar dots and shot power bar are still squeezed
+//     2.4 [UI] Clip boxes of list panels are squeezed too
+//     2.5 [UI] Edit mode: the clip box around the 3D player model is squeezed
+//     2.6 [UI+HUD] Edge-aware converters: menus fill 16:9, HUD moves to the corners
+//     2.7 [UI] Scrolling help text reaches the screen edges
+//     2.8 [HUD] Side radar of the vertical cameras moves out
+//   Section 3 - [3D] MAX LEVEL OF DETAIL (OPTIONAL)
+//     3.1 [3D] Players always use their most detailed model
+//   Section 4 - [3D] BROADCASTING CAMERA (OPTIONAL)
+//     4.1 [3D] Broadcasting zooms out 35%; Close, Normal, Far and Wide 5%
+//     4.2 [3D] Broadcasting 2 and 3 zoom out 35%
+//     4.3 [3D] Kick-off intro ends at the new zoom
+//     4.4 [3D] Broadcasting cameras 25% higher
+//     4.5 [3D] Stadium sections stay visible in the wider view
+
+// =====================================================================================================================
+// SECTION 1 - [3D] 3D RENDERING
+// =====================================================================================================================
+
+// ---- 1.1 [3D] Hor+ widescreen projection ----
+// Change: Every 3D scene (match, replays, the 3D player models in menus) fills the 16:9 screen with a wider view
+//         instead of a stretched 4:3 picture. No 2D sprite is touched.
+// How:    From the PCSX2 database patch by El_Patas (the horizontal axis and a render fix).
+gsaspectratio=16:9
+patch=1,EE,002D7E30,word,3FAAAAAB //3F800000 (increases hor. axis)
+patch=1,EE,00126004,word,3C023FAB //3C023F80 (render fix)
+
+// =====================================================================================================================
+// SECTION 2 - [UI/HUD] 2D RENDERING (menus, boot screens and the in-match HUD)
+// =====================================================================================================================
+
+// ---- 2.1 [UI+HUD] 2D squeeze in the sprite vertex converters ----
+// Why:    After the hor+ 3D the game still draws its 2D sprites for a 4:3 screen, so on a 16:9 screen they would look
+//         stretched.
+// Change: Every 2D sprite (menu panels, text, icons, scoreboard, radar...) is squeezed to 3/4 width around the screen
+//         centre, so the 2D keeps its 4:3 proportions. The changes after this one make exceptions.
+// How:    The squeeze is done in the game's sprite vertex converters (x' = 0.75x + 0x2000 around the GS centre), one
+//         part each below.
+// Part:   bilinear-mode 4-vertex converter
+patch=1,EE,001D5CF0,word,0803F800 //10C00013 (j 000FE000)
+patch=1,EE,001D5CF4,word,00000000 //00000000
+patch=1,EE,001D5CF8,word,8C870000 //8C880004
+patch=1,EE,001D5CFC,word,8C880004 //8C870000
+patch=1,EE,001D5D00,word,00071840 //24C6FFFF
+patch=1,EE,001D5D04,word,00E33821 //8C830008
+patch=1,EE,001D5D08,word,8C830008 //2508FFF8
+patch=1,EE,001D5D0C,word,00073883 //0008403C
+patch=1,EE,001D5D10,word,24E71FF8 //24E7FFF8
+patch=1,EE,001D5D14,word,2508FFF8 //0008403F
+patch=1,EE,001D5D18,word,30E7FFFF //0007383C
+patch=1,EE,001D5D1C,word,3108FFFF //00084438
+patch=1,EE,001D5D20,word,00084438 //0007383F
+patch=1,EE,001D5D24,word,00E83825 //00E83825
+patch=1,EE,001D5D28,word,0003183C //0003183C
+patch=1,EE,001D5D2C,word,00671825 //00671825
+patch=1,EE,001D5D30,word,FCA30000 //24840010
+patch=1,EE,001D5D34,word,24C6FFFF //FCA30000
+patch=1,EE,001D5D38,word,24840010 //14C0FFEF
+patch=1,EE,001D5D3C,word,14C0FFEE //24A50008
+patch=1,EE,001D5D40,word,24A50008 //03E00008
+patch=1,EE,001D5D44,word,03E00008 //00000000
+patch=1,EE,001D5D48,word,00000000 //00000000
+
+// Part:   bilinear-mode single-vertex converter
+patch=1,EE,001D5D50,word,8C830000 //8C830000
+patch=1,EE,001D5D54,word,8C850004 //8C820008
+patch=1,EE,001D5D58,word,8C820008 //8C850004
+patch=1,EE,001D5D5C,word,00032040 //2463FFF8
+patch=1,EE,001D5D60,word,00641821 //0003183C
+patch=1,EE,001D5D64,word,00031883 //0002103C
+patch=1,EE,001D5D68,word,24631FF8 //24A4FFF8
+patch=1,EE,001D5D6C,word,24A5FFF8 //0003183F
+patch=1,EE,001D5D70,word,3063FFFF //0004203C
+patch=1,EE,001D5D74,word,30A5FFFF //0004203F
+patch=1,EE,001D5D78,word,00052C38 //00042438
+patch=1,EE,001D5D7C,word,00651825 //00641825
+patch=1,EE,001D5D80,word,0002103C //03E00008
+patch=1,EE,001D5D84,word,03E00008 //00431025
+patch=1,EE,001D5D88,word,00431025 //00000000
+
+// Part:   point-sampled-mode 4-vertex converter
+patch=1,EE,001D5D90,word,0803F802 //10C00015 (j 000FE008)
+patch=1,EE,001D5D94,word,00000000 //2409FFF0
+patch=1,EE,001D5D98,word,8C870000 //8C880004
+patch=1,EE,001D5D9C,word,8C880004 //8C870000
+patch=1,EE,001D5DA0,word,00071840 //24C6FFFF
+patch=1,EE,001D5DA4,word,00E33821 //8C830008
+patch=1,EE,001D5DA8,word,8C830008 //01094024
+patch=1,EE,001D5DAC,word,00073883 //2508FFFF
+patch=1,EE,001D5DB0,word,24E72000 //00E93824
+patch=1,EE,001D5DB4,word,00E93824 //0008403C
+patch=1,EE,001D5DB8,word,24E7FFFF //24E7FFFF
+patch=1,EE,001D5DBC,word,01094024 //0008403F
+patch=1,EE,001D5DC0,word,2508FFFF //0007383C
+patch=1,EE,001D5DC4,word,00084438 //00084438
+patch=1,EE,001D5DC8,word,00E83825 //0007383F
+patch=1,EE,001D5DCC,word,0003183C //00E83825
+patch=1,EE,001D5DD0,word,00671825 //0003183C
+patch=1,EE,001D5DD4,word,FCA30000 //00671825
+patch=1,EE,001D5DD8,word,24C6FFFF //24840010
+patch=1,EE,001D5DDC,word,24840010 //FCA30000
+patch=1,EE,001D5DE0,word,14C0FFED //14C0FFED
+patch=1,EE,001D5DE4,word,24A50008 //24A50008
+patch=1,EE,001D5DE8,word,03E00008 //03E00008
+patch=1,EE,001D5DEC,word,00000000 //00000000
+
+// Part:   point-sampled single-vertex converter (calls the loop above), with the player-marker helper of the next
+//         change
+patch=1,EE,001D5DF0,word,27BDFFF0 //8C820008
+patch=1,EE,001D5DF4,word,FFBF0000 //2405FFF0
+patch=1,EE,001D5DF8,word,27A50008 //8C830000
+patch=1,EE,001D5DFC,word,0C075764 //8C860004
+patch=1,EE,001D5E00,word,24060001 //0002103C
+patch=1,EE,001D5E04,word,DFA20008 //00651824
+patch=1,EE,001D5E08,word,DFBF0000 //00C52024
+patch=1,EE,001D5E0C,word,03E00008 //2463FFFF
+patch=1,EE,001D5E10,word,27BD0010 //2484FFFF
+patch=1,EE,001D5E14,word,8C4253A0 //0003183C
+patch=1,EE,001D5E18,word,46000800 //0004203C
+patch=1,EE,001D5E1C,word,14440004 //0003183F
+patch=1,EE,001D5E20,word,8E0200D8 //0004203F (lw v0,0xD8(s0): texture origin)
+patch=1,EE,001D5E24,word,0803FEA8 //00042438 (j 000FFAA0)
+patch=1,EE,001D5E28,word,00000000 //00641825
+patch=1,EE,001D5E2C,word,46050002 //03E00008
+patch=1,EE,001D5E30,word,46001000 //00431025
+patch=1,EE,001D5E34,word,0807694D //00000000
+patch=1,EE,001D5E38,word,3C023F80 //00000000
+
+// ---- 2.2 [HUD] Player markers stay over the players ----
+// Why:    The markers above the players are 2D sprites placed at the players' 3D screen positions, which are already
+//         hor+; squeezed, they would drift toward the centre.
+// Change: The markers stay over the players.
+// How:    In the helper above: if the sprite's layer is the marker layer (pointer at 00BF53A0), pos.x is multiplied by
+//         4/3 so the squeeze cancels out.
+
+// ---- 2.3 [HUD] Radar dots and shot power bar are still squeezed ----
+// Why:    The marker helper also caught the radar (player dots 06500010/06500120, ball 06E00120) and the shot power bar
+//         (07A00010), which sit in the marker layer but at fixed screen positions; with the side radar of the vertical
+//         cameras the dots drifted out of the radar box.
+// Change: The radar dots stay inside the radar box and the power bar stays in place.
+// How:    Sprites with these texture origins (+0xD8) skip the 4/3 (new code at 000FFAA0).
+patch=1,EE,000FFAA0,word,3C0E07A0 //00000000
+patch=1,EE,000FFAA4,word,35CE0010 //00000000
+patch=1,EE,000FFAA8,word,104E000A //00000000
+patch=1,EE,000FFAAC,word,00027402 //00000000
+patch=1,EE,000FFAB0,word,240F0650 //00000000
+patch=1,EE,000FFAB4,word,11CF0007 //00000000
+patch=1,EE,000FFAB8,word,3C0E06E0 //00000000
+patch=1,EE,000FFABC,word,35CE0120 //00000000
+patch=1,EE,000FFAC0,word,104E0004 //00000000
+patch=1,EE,000FFAC4,word,3C02002B //00000000
+patch=1,EE,000FFAC8,word,C4456C20 //00000000
+patch=1,EE,000FFACC,word,00000000 //00000000
+patch=1,EE,000FFAD0,word,46050002 //00000000
+patch=1,EE,000FFAD4,word,0807578C //00000000
+patch=1,EE,000FFAD8,word,00000000 //00000000
+
+// Part:   hook in the sprite vertex recompute (jumps to the player-marker helper)
+patch=1,EE,001DA52C,word,08075785 //46000800
+patch=1,EE,001DA530,word,3C0200BF //46001000
+
+// ---- 2.4 [UI] Clip boxes of list panels are squeezed too ----
+// Why:    List panels (team selection etc.) set a GS SCISSOR clip rectangle in unsqueezed pixels, so squeezed sprites
+//         near the panel's inner edge (e.g. position badges) were clipped away.
+// Change: The clip rectangles are squeezed the same way, so badges are not cut off. Full-width clip rectangles (0..511)
+//         are left alone.
+// How:    The clip-node emitter's "ld a2,0x30(s1)" at 001D2A5C calls a routine at 000FF800 that loads the scissor and
+//         squeezes x0/x1 (x' = 0.75x + 64 around pixel 256).
+patch=1,EE,001D2A5C,word,0C03FE00 //DE260030
+patch=1,EE,000FF800,word,DE260030 //00000000
+patch=1,EE,000FF804,word,30C807FF //00000000
+patch=1,EE,000FF808,word,00064C3A //00000000
+patch=1,EE,000FF80C,word,312907FF //00000000
+patch=1,EE,000FF810,word,01285023 //00000000
+patch=1,EE,000FF814,word,294A01FF //00000000
+patch=1,EE,000FF818,word,1140000E //00000000
+patch=1,EE,000FF81C,word,00085040 //00000000
+patch=1,EE,000FF820,word,010A4021 //00000000
+patch=1,EE,000FF824,word,00084082 //00000000
+patch=1,EE,000FF828,word,25080040 //00000000
+patch=1,EE,000FF82C,word,00095040 //00000000
+patch=1,EE,000FF830,word,012A4821 //00000000
+patch=1,EE,000FF834,word,25290003 //00000000
+patch=1,EE,000FF838,word,00094882 //00000000
+patch=1,EE,000FF83C,word,25290040 //00000000
+patch=1,EE,000FF840,word,00094C00 //00000000
+patch=1,EE,000FF844,word,01094025 //00000000
+patch=1,EE,000FF848,word,0006503E //00000000
+patch=1,EE,000FF84C,word,000A503C //00000000
+patch=1,EE,000FF850,word,01483025 //00000000
+patch=1,EE,000FF854,word,03E00008 //00000000
+patch=1,EE,000FF858,word,00000000 //00000000
+
+// ---- 2.5 [UI] Edit mode: the clip box around the 3D player model is squeezed ----
+// Why:    The edit screen clips the 3D player model to a 2D box that was left at its 4:3 position, cutting the model
+//         off.
+// Change: The box is squeezed the same way as the rest of the 2D, so the model is not cut off.
+// How:    Only the menu's 2D clip rectangle changes; the model itself is drawn by section 1.
+patch=1,EE,0014D3A8,word,0C03FDE0 //DE060108 (jal 000FF780)
+patch=1,EE,000FF780,word,DE060108 //00000000
+patch=1,EE,000FF784,word,30C807FF //00000000
+patch=1,EE,000FF788,word,00064C3A //00000000
+patch=1,EE,000FF78C,word,312907FF //00000000
+patch=1,EE,000FF790,word,01285023 //00000000
+patch=1,EE,000FF794,word,294A01FF //00000000
+patch=1,EE,000FF798,word,1140000E //00000000
+patch=1,EE,000FF79C,word,00085040 //00000000
+patch=1,EE,000FF7A0,word,010A4021 //00000000
+patch=1,EE,000FF7A4,word,00084082 //00000000
+patch=1,EE,000FF7A8,word,25080040 //00000000
+patch=1,EE,000FF7AC,word,00095040 //00000000
+patch=1,EE,000FF7B0,word,012A4821 //00000000
+patch=1,EE,000FF7B4,word,25290003 //00000000
+patch=1,EE,000FF7B8,word,00094882 //00000000
+patch=1,EE,000FF7BC,word,25290040 //00000000
+patch=1,EE,000FF7C0,word,00094C00 //00000000
+patch=1,EE,000FF7C4,word,01094025 //00000000
+patch=1,EE,000FF7C8,word,0006503E //00000000
+patch=1,EE,000FF7CC,word,000A503C //00000000
+patch=1,EE,000FF7D0,word,01483025 //00000000
+patch=1,EE,000FF7D4,word,03E00008 //00000000
+patch=1,EE,000FF7D8,word,00000000 //00000000
+
+// ---- 2.6 [UI+HUD] Edge-aware converters: menus fill 16:9, HUD moves to the corners ----
+// Why:    With everything squeezed, backgrounds and full-width bars stop at the 4:3 frame, and the scoreboard sits far
+//         from the corners of the 16:9 screen.
+// Change: One routine with several rules:
+//         - [UI] quads whose first and last vertex reach both 4:3 edges (backgrounds, full-width bars) are drawn
+//           unsqueezed, so they fill the screen;
+//         - [UI] a vertex at or just past a 4:3 edge (|x| 255..300 px, e.g. the ends of menu title bars; 255..262 px in
+//           the low menu layers such as the game mode names) is not squeezed either, except in quads narrower than 128
+//           px (text glyphs, menu icons sliding past the edge) and in quads whose inner end is more than 115 px from
+//           the centre (e.g. the mode name on the right of the game mode carousel);
+//         - [UI] in bilinear mode the squeezed x is rounded to a whole pixel, so menu bars made of several pieces (e.g.
+//           the bar behind the game mode name) have no light seams;
+//         - [UI] quads narrower than 2 px (1 px border lines, e.g. the left edge of the memory card panel) keep their
+//           width and only their position is squeezed;
+//         - [HUD] during a match the scoreboard (flags, score, half and clock at the top right) moves 52 px right and
+//           10 px down, as in PES5;
+//         - [HUD] the set-piece icon (free kick etc.) and the added-time board at the top left move 52 px left and 10
+//           px down, mirroring the scoreboard;
+//         - [HUD] the pre-match banner (team names, crests, competition), drawn at the same depth and height, stays as
+//           in the unpatched game; only the small scoreboard pieces, the set-piece icon and the highlights box
+//           ("Jugadas destacadas") move;
+//         - [UI] quads entirely past a 4:3 edge (off screen in the unpatched game, e.g. the neighbouring panels in the
+//           team select screen) are moved out of the frame instead of being pulled into the side areas; help-bar text
+//           (y >= 150 px) is kept, so it still scrolls to the screen edges;
+//         - [UI] the tilted background strips of the half-time menu are drawn unsqueezed, so that background fills the
+//           16:9 screen; quads drawn unsqueezed are never hidden by the rule above;
+//         - [UI] boot screens: the Konami logo strips and the two halves of the adidas notice (sprites drawn by
+//           001D7A60 that are not full height) keep their 4:3 proportions; the full-screen white sprite behind them
+//           still fills the 16:9 screen (as in PES5).
+// How:    The two 4-vertex converters (bilinear at 001D5CF0, point-sampled at 001D5D90) jump to edge-aware copies at
+//         000FE000. Everything not covered by a rule keeps the 3/4 squeeze.
+patch=1,EE,000FE000,word,10000002 //00000000
+patch=1,EE,000FE004,word,240D0000 //00000000
+patch=1,EE,000FE008,word,240D0001 //00000000
+patch=1,EE,000FE00C,word,10C00104 //00000000
+patch=1,EE,000FE010,word,00000000 //00000000
+patch=1,EE,000FE014,word,0006C900 //00000000
+patch=1,EE,000FE018,word,0324C821 //00000000
+patch=1,EE,000FE01C,word,8F2EFFF0 //00000000
+patch=1,EE,000FE020,word,8C8F0000 //00000000
+patch=1,EE,000FE024,word,01CF182A //00000000
+patch=1,EE,000FE028,word,01E0C021 //00000000
+patch=1,EE,000FE02C,word,01C3C00B //00000000
+patch=1,EE,000FE030,word,01C0C821 //00000000
+patch=1,EE,000FE034,word,01E3C80B //00000000
+patch=1,EE,000FE038,word,03385823 //00000000
+patch=1,EE,000FE03C,word,2D6B0800 //00000000
+patch=1,EE,000FE040,word,270E8000 //00000000
+patch=1,EE,000FE044,word,000E4023 //00000000
+patch=1,EE,000FE048,word,01C0182A //00000000
+patch=1,EE,000FE04C,word,0103700B //00000000
+patch=1,EE,000FE050,word,272F8000 //00000000
+patch=1,EE,000FE054,word,000F4023 //00000000
+patch=1,EE,000FE058,word,01E0182A //00000000
+patch=1,EE,000FE05C,word,0103780B //00000000
+patch=1,EE,000FE060,word,01EE182A //00000000
+patch=1,EE,000FE064,word,01E3700B //00000000
+patch=1,EE,000FE068,word,29CE0731 //00000000
+patch=1,EE,000FE06C,word,2DCE0001 //00000000
+patch=1,EE,000FE070,word,03384023 //00000000
+patch=1,EE,000FE074,word,2D081800 //00000000
+patch=1,EE,000FE078,word,01C87024 //00000000
+patch=1,EE,000FE07C,word,016E5825 //00000000
+patch=1,EE,000FE080,word,8C8E0008 //00000000
+patch=1,EE,000FE084,word,2DC30400 //00000000
+patch=1,EE,000FE088,word,240E02D1 //00000000
+patch=1,EE,000FE08C,word,240F0071 //00000000
+patch=1,EE,000FE090,word,01E3700B //00000000
+patch=1,EE,000FE094,word,000B700B //00000000
+patch=1,EE,000FE098,word,01C05821 //00000000
+patch=1,EE,000FE09C,word,2B187011 //00000000
+patch=1,EE,000FE0A0,word,34038FEF //00000000
+patch=1,EE,000FE0A4,word,0079C82A //00000000
+patch=1,EE,000FE0A8,word,0338C824 //00000000
+patch=1,EE,000FE0AC,word,3C0E001D //00000000
+patch=1,EE,000FE0B0,word,35CE7A60 //00000000
+patch=1,EE,000FE0B4,word,17EE000B //00000000
+patch=1,EE,000FE0B8,word,00061900 //00000000
+patch=1,EE,000FE0BC,word,00641821 //00000000
+patch=1,EE,000FE0C0,word,8C6FFFF4 //00000000
+patch=1,EE,000FE0C4,word,8C8E0004 //00000000
+patch=1,EE,000FE0C8,word,01EE7823 //00000000
+patch=1,EE,000FE0CC,word,01E0182A //00000000
+patch=1,EE,000FE0D0,word,000F7023 //00000000
+patch=1,EE,000FE0D4,word,01C3780B //00000000
+patch=1,EE,000FE0D8,word,29EF1B80 //00000000
+patch=1,EE,000FE0DC,word,000FC80B //00000000
+patch=1,EE,000FE0E0,word,000F580B //00000000
+patch=1,EE,000FE0E4,word,3C0E001D //00000000
+patch=1,EE,000FE0E8,word,35CE7990 //00000000
+patch=1,EE,000FE0EC,word,17EE0006 //00000000
+patch=1,EE,000FE0F0,word,8C8E0004 //00000000
+patch=1,EE,000FE0F4,word,25CE8F00 //00000000
+patch=1,EE,000FE0F8,word,2DCE1E00 //00000000
+patch=1,EE,000FE0FC,word,15C00002 //00000000
+patch=1,EE,000FE100,word,00000000 //00000000
+patch=1,EE,000FE104,word,24190001 //00000000
+patch=1,EE,000FE108,word,240A0000 //00000000
+patch=1,EE,000FE10C,word,240C0000 //00000000
+patch=1,EE,000FE110,word,00000821 //00000000
+patch=1,EE,000FE114,word,3C0E0033 //00000000
+patch=1,EE,000FE118,word,8DCF8FC4 //00000000
+patch=1,EE,000FE11C,word,24030001 //00000000
+patch=1,EE,000FE120,word,15E3003F //00000000
+patch=1,EE,000FE124,word,3C0E002D //00000000
+patch=1,EE,000FE128,word,8DCF0E48 //00000000
+patch=1,EE,000FE12C,word,11E0003C //00000000
+patch=1,EE,000FE130,word,3C0E005C //00000000
+patch=1,EE,000FE134,word,8DCFE450 //00000000
+patch=1,EE,000FE138,word,15E00039 //00000000
+patch=1,EE,000FE13C,word,8C8F0008 //00000000
+patch=1,EE,000FE140,word,25EEFBC0 //00000000
+patch=1,EE,000FE144,word,2DCE0080 //00000000
+patch=1,EE,000FE148,word,15C0000A //00000000
+patch=1,EE,000FE14C,word,25EFA448 //00000000
+patch=1,EE,000FE150,word,15E00033 //00000000
+patch=1,EE,000FE154,word,3C0E001C //00000000
+patch=1,EE,000FE158,word,35CEBD70 //00000000
+patch=1,EE,000FE15C,word,17EE0030 //00000000
+patch=1,EE,000FE160,word,8C8E0000 //00000000
+patch=1,EE,000FE164,word,340F8641 //00000000
+patch=1,EE,000FE168,word,01CF702B //00000000
+patch=1,EE,000FE16C,word,15C0002C //00000000
+patch=1,EE,000FE170,word,00000000 //00000000
+patch=1,EE,000FE174,word,8C8E0004 //00000000
+patch=1,EE,000FE178,word,2DCE7600 //00000000
+patch=1,EE,000FE17C,word,11C00028 //00000000
+patch=1,EE,000FE180,word,00067900 //00000000
+patch=1,EE,000FE184,word,01E47821 //00000000
+patch=1,EE,000FE188,word,8DEEFFF0 //00000000
+patch=1,EE,000FE18C,word,8C830000 //00000000
+patch=1,EE,000FE190,word,01C37023 //00000000
+patch=1,EE,000FE194,word,01C0402A //00000000
+patch=1,EE,000FE198,word,000E1823 //00000000
+patch=1,EE,000FE19C,word,0068700B //00000000
+patch=1,EE,000FE1A0,word,2DCE0C80 //00000000
+patch=1,EE,000FE1A4,word,11C0001E //00000000
+patch=1,EE,000FE1A8,word,8C8E0000 //00000000
+patch=1,EE,000FE1AC,word,34038641 //00000000
+patch=1,EE,000FE1B0,word,01C3182B //00000000
+patch=1,EE,000FE1B4,word,14600009 //00000000
+patch=1,EE,000FE1B8,word,8DE3FFF4 //00000000
+patch=1,EE,000FE1BC,word,2C6375A0 //00000000
+patch=1,EE,000FE1C0,word,8C880004 //00000000
+patch=1,EE,000FE1C4,word,2D0875A0 //00000000
+patch=1,EE,000FE1C8,word,00681824 //00000000
+patch=1,EE,000FE1CC,word,10600014 //00000000
+patch=1,EE,000FE1D0,word,00000000 //00000000
+patch=1,EE,000FE1D4,word,10000011 //00000000
+patch=1,EE,000FE1D8,word,240A0340 //00000000
+patch=1,EE,000FE1DC,word,340879C0 //00000000
+patch=1,EE,000FE1E0,word,01C8402B //00000000
+patch=1,EE,000FE1E4,word,1100000E //00000000
+patch=1,EE,000FE1E8,word,2C637470 //00000000
+patch=1,EE,000FE1EC,word,8C880004 //00000000
+patch=1,EE,000FE1F0,word,2D087470 //00000000
+patch=1,EE,000FE1F4,word,00681824 //00000000
+patch=1,EE,000FE1F8,word,14600007 //00000000
+patch=1,EE,000FE1FC,word,34087420 //00000000
+patch=1,EE,000FE200,word,01C8402B //00000000
+patch=1,EE,000FE204,word,11000006 //00000000
+patch=1,EE,000FE208,word,8C830008 //00000000
+patch=1,EE,000FE20C,word,2C630470 //00000000
+patch=1,EE,000FE210,word,10600003 //00000000
+patch=1,EE,000FE214,word,00000000 //00000000
+patch=1,EE,000FE218,word,240AFCC0 //00000000
+patch=1,EE,000FE21C,word,240C00A0 //00000000
+patch=1,EE,000FE220,word,1720001B //00000000
+patch=1,EE,000FE224,word,2CC30002 //00000000
+patch=1,EE,000FE228,word,14600019 //00000000
+patch=1,EE,000FE22C,word,3C0E001C //00000000
+patch=1,EE,000FE230,word,35CEBD70 //00000000
+patch=1,EE,000FE234,word,17EE0004 //00000000
+patch=1,EE,000FE238,word,8C8E0004 //00000000
+patch=1,EE,000FE23C,word,340F8960 //00000000
+patch=1,EE,000FE240,word,01CF702B //00000000
+patch=1,EE,000FE244,word,11C00012 //00000000
+patch=1,EE,000FE248,word,00067100 //00000000
+patch=1,EE,000FE24C,word,01C47021 //00000000
+patch=1,EE,000FE250,word,8DCEFFF0 //00000000
+patch=1,EE,000FE254,word,8C8F0000 //00000000
+patch=1,EE,000FE258,word,01CF182A //00000000
+patch=1,EE,000FE25C,word,01E04021 //00000000
+patch=1,EE,000FE260,word,01C3400B //00000000
+patch=1,EE,000FE264,word,01E3700B //00000000
+patch=1,EE,000FE268,word,256F1000 //00000000
+patch=1,EE,000FE26C,word,25038000 //00000000
+patch=1,EE,000FE270,word,006F182A //00000000
+patch=1,EE,000FE274,word,10600005 //00000000
+patch=1,EE,000FE278,word,25C38000 //00000000
+patch=1,EE,000FE27C,word,006F1821 //00000000
+patch=1,EE,000FE280,word,28630001 //00000000
+patch=1,EE,000FE284,word,10600002 //00000000
+patch=1,EE,000FE288,word,00000000 //00000000
+patch=1,EE,000FE28C,word,240C4000 //00000000
+patch=1,EE,000FE290,word,1720001D //00000000
+patch=1,EE,000FE294,word,00067100 //00000000
+patch=1,EE,000FE298,word,01C47021 //00000000
+patch=1,EE,000FE29C,word,8DCEFFF0 //00000000
+patch=1,EE,000FE2A0,word,8C8F0000 //00000000
+patch=1,EE,000FE2A4,word,01CF1823 //00000000
+patch=1,EE,000FE2A8,word,0060402A //00000000
+patch=1,EE,000FE2AC,word,0003C023 //00000000
+patch=1,EE,000FE2B0,word,0308180B //00000000
+patch=1,EE,000FE2B4,word,2C630020 //00000000
+patch=1,EE,000FE2B8,word,10600013 //00000000
+patch=1,EE,000FE2BC,word,01CF182A //00000000
+patch=1,EE,000FE2C0,word,01C3780B //00000000
+patch=1,EE,000FE2C4,word,000F7040 //00000000
+patch=1,EE,000FE2C8,word,01CF7021 //00000000
+patch=1,EE,000FE2CC,word,000E7083 //00000000
+patch=1,EE,000FE2D0,word,01CA7021 //00000000
+patch=1,EE,000FE2D4,word,2408FFF0 //00000000
+patch=1,EE,000FE2D8,word,15A00006 //00000000
+patch=1,EE,000FE2DC,word,00000000 //00000000
+patch=1,EE,000FE2E0,word,25CE2008 //00000000
+patch=1,EE,000FE2E4,word,01C87024 //00000000
+patch=1,EE,000FE2E8,word,01CF0823 //00000000
+patch=1,EE,000FE2EC,word,10000005 //00000000
+patch=1,EE,000FE2F0,word,00000000 //00000000
+patch=1,EE,000FE2F4,word,25CE2000 //00000000
+patch=1,EE,000FE2F8,word,01C87024 //00000000
+patch=1,EE,000FE2FC,word,01E87824 //00000000
+patch=1,EE,000FE300,word,01CF0823 //00000000
+patch=1,EE,000FE304,word,24190001 //00000000
+patch=1,EE,000FE308,word,15A00024 //00000000
+patch=1,EE,000FE30C,word,2409FFF0 //00000000
+patch=1,EE,000FE310,word,8C870000 //00000000
+patch=1,EE,000FE314,word,8C880004 //00000000
+patch=1,EE,000FE318,word,00077840 //00000000
+patch=1,EE,000FE31C,word,01E77821 //00000000
+patch=1,EE,000FE320,word,000F7883 //00000000
+patch=1,EE,000FE324,word,24EE8000 //00000000
+patch=1,EE,000FE328,word,000EC023 //00000000
+patch=1,EE,000FE32C,word,01C0182A //00000000
+patch=1,EE,000FE330,word,0303700B //00000000
+patch=1,EE,000FE334,word,25CEF010 //00000000
+patch=1,EE,000FE338,word,01CBC02B //00000000
+patch=1,EE,000FE33C,word,0319C025 //00000000
+patch=1,EE,000FE340,word,25EF2008 //00000000
+patch=1,EE,000FE344,word,01EA7821 //00000000
+patch=1,EE,000FE348,word,01E97824 //00000000
+patch=1,EE,000FE34C,word,25EFFFF8 //00000000
+patch=1,EE,000FE350,word,00E13821 //00000000
+patch=1,EE,000FE354,word,24E7FFF8 //00000000
+patch=1,EE,000FE358,word,01F8380A //00000000
+patch=1,EE,000FE35C,word,2508FFF8 //00000000
+patch=1,EE,000FE360,word,010C4021 //00000000
+patch=1,EE,000FE364,word,30E7FFFF //00000000
+patch=1,EE,000FE368,word,3108FFFF //00000000
+patch=1,EE,000FE36C,word,00084438 //00000000
+patch=1,EE,000FE370,word,00E83825 //00000000
+patch=1,EE,000FE374,word,8C830008 //00000000
+patch=1,EE,000FE378,word,0003183C //00000000
+patch=1,EE,000FE37C,word,00671825 //00000000
+patch=1,EE,000FE380,word,FCA30000 //00000000
+patch=1,EE,000FE384,word,24C6FFFF //00000000
+patch=1,EE,000FE388,word,24840010 //00000000
+patch=1,EE,000FE38C,word,14C0FFE0 //00000000
+patch=1,EE,000FE390,word,24A50008 //00000000
+patch=1,EE,000FE394,word,03E00008 //00000000
+patch=1,EE,000FE398,word,00000000 //00000000
+patch=1,EE,000FE39C,word,8C870000 //00000000
+patch=1,EE,000FE3A0,word,8C880004 //00000000
+patch=1,EE,000FE3A4,word,00077840 //00000000
+patch=1,EE,000FE3A8,word,01E77821 //00000000
+patch=1,EE,000FE3AC,word,000F7883 //00000000
+patch=1,EE,000FE3B0,word,24EE8000 //00000000
+patch=1,EE,000FE3B4,word,000EC023 //00000000
+patch=1,EE,000FE3B8,word,01C0182A //00000000
+patch=1,EE,000FE3BC,word,0303700B //00000000
+patch=1,EE,000FE3C0,word,25CEF010 //00000000
+patch=1,EE,000FE3C4,word,01CBC02B //00000000
+patch=1,EE,000FE3C8,word,0319C025 //00000000
+patch=1,EE,000FE3CC,word,25EF2000 //00000000
+patch=1,EE,000FE3D0,word,01EA7821 //00000000
+patch=1,EE,000FE3D4,word,00E13821 //00000000
+patch=1,EE,000FE3D8,word,01F8380A //00000000
+patch=1,EE,000FE3DC,word,00E93824 //00000000
+patch=1,EE,000FE3E0,word,24E7FFFF //00000000
+patch=1,EE,000FE3E4,word,010C4021 //00000000
+patch=1,EE,000FE3E8,word,01094024 //00000000
+patch=1,EE,000FE3EC,word,2508FFFF //00000000
+patch=1,EE,000FE3F0,word,30E7FFFF //00000000
+patch=1,EE,000FE3F4,word,3108FFFF //00000000
+patch=1,EE,000FE3F8,word,00084438 //00000000
+patch=1,EE,000FE3FC,word,00E83825 //00000000
+patch=1,EE,000FE400,word,8C830008 //00000000
+patch=1,EE,000FE404,word,0003183C //00000000
+patch=1,EE,000FE408,word,00671825 //00000000
+patch=1,EE,000FE40C,word,FCA30000 //00000000
+patch=1,EE,000FE410,word,24C6FFFF //00000000
+patch=1,EE,000FE414,word,24840010 //00000000
+patch=1,EE,000FE418,word,14C0FFE0 //00000000
+patch=1,EE,000FE41C,word,24A50008 //00000000
+patch=1,EE,000FE420,word,03E00008 //00000000
+patch=1,EE,000FE424,word,00000000 //00000000
+
+// ---- 2.7 [UI] Scrolling help text reaches the screen edges ----
+// Change: The scrolling help text runs all the way to the 16:9 screen edges instead of stopping at the 4:3 frame.
+patch=1,EE,000FFAF0,word,43AAAAAB //00000000 (341.33)
+patch=1,EE,001D1820,word,3C010010 //3C010048 (lui at,0x10)
+patch=1,EE,001D1828,word,C421FAF0 //C421EE24 (lwc1 f1,W)
+
+// ---- 2.8 [HUD] Side radar of the vertical cameras moves out ----
+// Why:    The side radar sits at x 144 (right) or -239 (left), inside the scoreboard once the 2D is squeezed.
+// Change: The radar moves 44 px outward (52 px like the scoreboard, less 8 px), so its outer edge lines up with the
+//         scoreboard crests.
+// How:    The match code keeps a radar layout table at 00BCF3A0 (x, y, width, height for the bottom, top, right and
+//         left radar); the side entries become x 202.67 / -297.67 (44 px / 0.75, because the 2D is squeezed
+//         afterwards). The box is built from the table when the radar is set up, and the dots every frame. The table is
+//         only in memory during a match, so the two writes only happen when the radar code is loaded (16-bit check: the
+//         instruction at 00BB5EEC reads F3A0).
+patch=1,EE,E002F3A0,extended,00BB5EEC
+patch=1,EE,20BCF3C0,extended,434AAAAB //43100000 (144.0)
+patch=1,EE,20BCF3D0,extended,C394D555 //C36F0000 (-239.0)
+
+// =====================================================================================================================
+// SECTION 3 - [3D] MAX LEVEL OF DETAIL (OPTIONAL)
+// =====================================================================================================================
+
+// ---- 3.1 [3D] Players always use their most detailed model ----
+// Why:    The game switches players to simpler models as the camera moves away, using a table of distances.
+// Change: Players keep their full-detail model at any camera distance.
+// How:    Every distance in the table is set to 1000, and the game code that rewrites the table each frame is turned
+//         off.
+patch=1,EE,002D80F4,word,447A0000 //3E70A3D7 (0.235)
+patch=1,EE,002D80F8,word,447A0000 //3F800000 (1.0)
+patch=1,EE,002D80FC,word,447A0000 //3FAA9FBE (1.333)
+patch=1,EE,002D8100,word,447A0000 //3FD9999A (1.7, set at runtime)
+patch=1,EE,00267D8C,word,00000000 //AC238100 (store to the LOD table)
+patch=1,EE,00267D9C,word,00000000 //AC238100 (store to the LOD table)
+
+// =====================================================================================================================
+// SECTION 4 - [3D] BROADCASTING CAMERA (OPTIONAL)
+// =====================================================================================================================
+
+// ---- 4.1 [3D] Broadcasting zooms out 35%; Close, Normal, Far and Wide 5% ----
+// Why:    On the wider 16:9 screen the cameras still frame the play as tightly as on 4:3; zooming out shows more of the
+//         pitch around the ball.
+// Change: Wider views:
+//         - Broadcasting (camera type 5): 35% wider;
+//         - Close, Normal, Far and Wide (types 0-3): 5% wider.
+// How:    The camera code passes focal length 1430 to the projection setup. A routine at 000FF200 passes 1059.3 instead
+//         (1430 / 1.35) when the camera type at 005B2233 is 5, and 1361.9 (1430 / 1.05) for types 0-3, which go through
+//         the same code.
+patch=1,EE,001EAFE8,word,0C03FC80 //3C0244B2 (lui v0,0x44B2 -> jal 000FF200)
+patch=1,EE,001EAFEC,word,00000000 //3442C000
+patch=1,EE,000FF200,word,3C0244B2 //00000000 (v0 = 1430.0)
+patch=1,EE,000FF204,word,3442C000 //00000000
+patch=1,EE,000FF208,word,3C03005B //00000000 (camera type)
+patch=1,EE,000FF20C,word,90632233 //00000000
+patch=1,EE,000FF210,word,2C610004 //00000000 (sltiu at,v1,4: Close, Normal, Far or Wide?)
+patch=1,EE,000FF214,word,10200003 //00000000
+patch=1,EE,000FF218,word,2463FFFB //00000000
+patch=1,EE,000FF21C,word,3C0244AA //00000000 (v0 = 1361.9)
+patch=1,EE,000FF220,word,34423CF4 //00000000
+patch=1,EE,000FF224,word,14600003 //00000000 (Broadcasting?)
+patch=1,EE,000FF228,word,00000000 //00000000
+patch=1,EE,000FF22C,word,3C024484 //00000000 (v0 = 1059.26)
+patch=1,EE,000FF230,word,3442684C //00000000
+patch=1,EE,000FF234,word,03E00008 //00000000
+patch=1,EE,000FF238,word,00000000 //00000000
+
+// ---- 4.2 [3D] Broadcasting 2 and 3 zoom out 35% ----
+// Change: Broadcasting 2 and 3 (camera types 6 and 7) are 35% wider.
+// How:    They have their own camera code: focal length 1960 -> 1448 at every site.
+patch=1,EE,001ED074,word,3C0244B5 //3C0244F5
+patch=1,EE,001ED490,word,3C0244B5 //3C0244F5
+patch=1,EE,001ED5C0,word,3C0244B5 //3C0244F5
+patch=1,EE,001EE0EC,word,3C0244B5 //3C0244F5
+patch=1,EE,001EE1C8,word,3C0244B5 //3C0244F5
+
+// ---- 4.3 [3D] Kick-off intro ends at the new zoom ----
+// Why:    The kick-off intro animates the zoom from 8800 down to a stored target (1960 for Broadcasting 2 and 3, 1430
+//         for the others); with only live play patched, the view jumped when play started.
+// Change: The intro ends at the patched zoom, so there is no jump at kick-off.
+// How:    The target is set at 001F2888 to 001F28A0: Broadcasting 2 and 3 get 1448 (lui 44B5); the other types call the
+//         routine at 000FF200 and store its result (sw v0 instead of v1).
+patch=1,EE,001F2888,word,3C0344B5 //3C0344F5 (pre-kickoff zoom target, Broadcasting 2/3: 1960 -> 1448)
+patch=1,EE,001F2898,word,0C03FC80 //3C0344B2 (pre-kickoff zoom target, other types: lui v1,0x44B2 -> jal 000FF200, same focal as live play)
+patch=1,EE,001F289C,word,00000000 //3463C000
+patch=1,EE,001F28A0,word,AF828CDC //AF838CDC (sw v0 instead of v1)
+
+// ---- 4.4 [3D] Broadcasting cameras 25% higher ----
+// Why:    A wider view from the same height looks flatter, so the camera is raised too.
+// Change: Broadcasting, Broadcasting 2 and Broadcasting 3 are 25% higher.
+// How:    Each camera type has an entry in the camera settings table; the Broadcasting entry (type 5) holds the camera
+//         height -3835, now -4794. Broadcasting 2 and 3 (types 6 and 7) have their own height, -3584 -> -4480.
+patch=1,EE,002EA610,short,ED46 //F105 (-3835 -> -4794)
+patch=1,EE,002F27A2,short,EE80 //F200 (-3584 -> -4480)
+
+// ---- 4.5 [3D] Stadium sections stay visible in the wider view ----
+// Why:    During a match the camera code hides stadium sections that are outside its view, which left holes in the
+//         wider view (missing stands at the sides).
+// Change: Every stadium section stays visible except the roof (object 11), which the gameplay cameras hide so it does
+//         not block the view, and the main stand behind the camera (objects 13 and 15-17), which would otherwise cover
+//         part of the screen (e.g. a dark block at the bottom, or its roof over the whole view).
+// How:    Sections are hidden one at a time (setter at 001768F0) and in ranges (loop at 001768B0); both now go through
+//         new code at 000FF100 and 000FF140 that keeps the other sections visible.
+patch=1,EE,001768F0,word,0803FC40 //3C010047 (j 000FF100)
+patch=1,EE,001768F4,word,00000000 //00041840
+patch=1,EE,001768CC,word,0803FC50 //00641821 (j 000FF140)
+patch=1,EE,001768D0,word,00641821 //A0660051
+patch=1,EE,000FF100,word,3C0E0003 //00000000 (single-object setter: t6 = objects the game may still hide: 11 roof, 13 and 15-17 main stand)
+patch=1,EE,000FF104,word,35CEA800 //00000000
+patch=1,EE,000FF108,word,008E7006 //00000000 (srlv t6,t6,a0)
+patch=1,EE,000FF10C,word,31CE0001 //00000000
+patch=1,EE,000FF110,word,2DCE0001 //00000000
+patch=1,EE,000FF114,word,00AE2825 //00000000 (other objects: always visible)
+patch=1,EE,000FF118,word,3C010047 //00000000
+patch=1,EE,000FF11C,word,0805DA3E //00000000 (j 001768F8)
+patch=1,EE,000FF120,word,00041840 //00000000
+patch=1,EE,000FF140,word,3C0E0003 //00000000 (range setter loop: same mask)
+patch=1,EE,000FF144,word,35CEA800 //00000000
+patch=1,EE,000FF148,word,00047942 //00000000 (object index = a0 / 96)
+patch=1,EE,000FF14C,word,000FC1C0 //00000000
+patch=1,EE,000FF150,word,000FC940 //00000000
+patch=1,EE,000FF154,word,0319C021 //00000000
+patch=1,EE,000FF158,word,000FC8C0 //00000000
+patch=1,EE,000FF15C,word,0319C021 //00000000
+patch=1,EE,000FF160,word,000FC840 //00000000
+patch=1,EE,000FF164,word,0319C021 //00000000
+patch=1,EE,000FF168,word,030FC021 //00000000
+patch=1,EE,000FF16C,word,0018C242 //00000000
+patch=1,EE,000FF170,word,030E7006 //00000000 (srlv t6,t6,t8)
+patch=1,EE,000FF174,word,31CE0001 //00000000
+patch=1,EE,000FF178,word,2DCE0001 //00000000
+patch=1,EE,000FF17C,word,01C67025 //00000000
+patch=1,EE,000FF180,word,A06E0051 //00000000 (store the visible flag)
+patch=1,EE,000FF184,word,24840060 //00000000
+patch=1,EE,000FF188,word,14A00003 //00000000
+patch=1,EE,000FF18C,word,00000000 //00000000
+patch=1,EE,000FF190,word,03E00008 //00000000
+patch=1,EE,000FF194,word,00000000 //00000000
+patch=1,EE,000FF198,word,0805DA30 //00000000 (j 001768C0)
+patch=1,EE,000FF19C,word,00000000 //00000000
+

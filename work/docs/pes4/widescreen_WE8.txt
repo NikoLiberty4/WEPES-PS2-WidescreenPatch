@@ -1,0 +1,97 @@
+gametitle=X
+comment=X
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The 3D fills the 16:9 screen; menus and backgrounds reach the screen edges; the HUD, text and icons keep their 4:3 proportions; the scoreboard and set-piece icon move toward the corners.
+// Optional:     x
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and How (technical details). Lines ending in //XXXXXXXX show the original value at that address; the long runs at 000FE000 and 000FF780-000FFB0F are new code placed in unused memory.
+// Tags:         [3D] 3D rendering, [UI] menus and boot screens, [HUD] in-match overlay, [UI+HUD] code shared by both.
+//
+// CONTENTS
+
+
+// =====================================================================================================================
+// SECTION 0 - [3D] 3D RENDERING
+// =====================================================================================================================
+
+// ---- [3D] Hor+ widescreen projection ----
+// Change: Every 3D scene (match, replays, the 3D player models in menus) fills the 16:9 screen with a wider view instead of a stretched 4:3 picture. No 2D sprite is touched.
+// How:    From the PCSX2 database patch by El_Patas (the horizontal axis and a render fix).
+gsaspectratio=16:9
+@@ P 1-2 @@
+
+// =====================================================================================================================
+// SECTION 0 - [UI/HUD] 2D RENDERING (menus, boot screens and the in-match HUD)
+// =====================================================================================================================
+
+// ---- [UI+HUD] 2D squeeze in the sprite vertex converters ----
+// Why:    After the hor+ 3D the game still draws its 2D sprites for a 4:3 screen, so on a 16:9 screen they would look stretched.
+// Change: Every 2D sprite (menu panels, text, icons, scoreboard, radar...) is squeezed to 3/4 width around the screen centre, so the 2D keeps its 4:3 proportions. The changes after this one make exceptions.
+// How:    The squeeze is done in the game's sprite vertex converters (x' = 0.75x + 0x2000 around the GS centre), one part each below.
+// Part:   bilinear-mode 4-vertex converter
+@@ P 3-4 @@
+@@ P 273-293 @@
+
+// Part:   bilinear-mode single-vertex converter
+@@ P 294-308 @@
+
+// Part:   point-sampled-mode 4-vertex converter
+@@ P 5-6 @@
+@@ P 309-330 @@
+
+// Part:   point-sampled single-vertex converter (calls the loop above), with the player-marker helper of the next change
+@@ P 331-349 @@
+
+// ---- [HUD] Player markers stay over the players ----
+// Why:    The markers above the players are 2D sprites placed at the players' 3D screen positions, which are already hor+; squeezed, they would drift toward the centre.
+// Change: The markers stay over the players.
+// How:    In the helper above: if the sprite's layer is the marker layer (pointer at 00C05A90), pos.x is multiplied by 4/3 so the squeeze cancels out.
+
+// ---- [HUD] Radar dots and shot power bar are still squeezed ----
+// Why:    The marker helper also caught the radar (player dots 06500010/06500120, ball 06E00120) and the shot power bar (07A00010), which sit in the marker layer but at fixed screen positions; with the side radar of the vertical cameras the dots drifted out of the radar box.
+// Change: The radar dots stay inside the radar box and the power bar stays in place.
+// How:    Sprites with these texture origins (+0xD8) skip the 4/3 (new code at 000FFAA0).
+@@ P 350-364 @@
+
+// Part:   hook in the sprite vertex recompute (jumps to the player-marker helper)
+@@ P 365-366 @@
+
+// ---- [UI] Clip boxes of list panels are squeezed too ----
+// Why:    List panels (team selection etc.) set a GS SCISSOR clip rectangle in unsqueezed pixels, so squeezed sprites near the panel's inner edge (e.g. position badges) were clipped away.
+// Change: The clip rectangles are squeezed the same way, so badges are not cut off. Full-width clip rectangles (0..511) are left alone.
+// How:    The clip-node emitter's "ld a2,0x30(s1)" at 001D0F0C calls a routine at 000FF800 that loads the scissor and squeezes x0/x1 (x' = 0.75x + 64 around pixel 256).
+@@ P 367-390 @@
+
+// ---- [UI] Edit mode: the clip box around the 3D player model is squeezed ----
+// Why:    The edit screen clips the 3D player model to a 2D box that was left at its 4:3 position, cutting the model off.
+// Change: The box is squeezed the same way as the rest of the 2D, so the model is not cut off.
+// How:    Only the menu's 2D clip rectangle changes; the model itself is drawn by section 1.
+@@ P 391-414 @@
+
+// ---- [UI+HUD] Edge-aware converters: menus fill 16:9, HUD moves to the corners ----
+// Why:    With everything squeezed, backgrounds and full-width bars stop at the 4:3 frame, and the scoreboard sits far from the corners of the 16:9 screen.
+// Change: One routine with several rules:
+//         - [UI] quads whose first and last vertex reach both 4:3 edges (backgrounds, full-width bars) are drawn unsqueezed, so they fill the screen;
+//         - [UI] a vertex at or just past a 4:3 edge (|x| 255..300 px, e.g. the ends of menu title bars; 255..262 px in the low menu layers such as the game mode names) is not squeezed either, except in quads narrower than 128 px (text glyphs, menu icons sliding past the edge) and in quads whose inner end is more than 115 px from the centre (e.g. the mode name on the right of the game mode carousel);
+//         - [UI] in bilinear mode the squeezed x is rounded to a whole pixel, so menu bars made of several pieces (e.g. the bar behind the game mode name) have no light seams;
+//         - [UI] quads narrower than 2 px (1 px border lines, e.g. the left edge of the memory card panel) keep their width and only their position is squeezed;
+//         - [HUD] during a match the scoreboard (flags, score, half and clock at the top right) moves 52 px right and 10 px down, as in PES5;
+//         - [HUD] the set-piece icon (free kick etc.) and the added-time board at the top left move 52 px left and 10 px down, mirroring the scoreboard;
+//         - [HUD] the pre-match banner (team names, crests, competition), drawn at the same depth and height, stays as in the unpatched game; only the small scoreboard pieces, the set-piece icon and the highlights box ("Jugadas destacadas") move;
+//         - [UI] quads entirely past a 4:3 edge (off screen in the unpatched game, e.g. the neighbouring panels in the team select screen) are moved out of the frame instead of being pulled into the side areas; help-bar text (y >= 150 px) is kept, so it still scrolls to the screen edges;
+//         - [UI] the tilted background strips of the half-time menu are drawn unsqueezed, so that background fills the 16:9 screen; quads drawn unsqueezed are never hidden by the rule above;
+//         - [UI] boot screens: the Konami logo strips and the two halves of the adidas notice (sprites drawn by the boot-screen routine that are not full height) keep their 4:3 proportions; the full-screen white sprite behind them still fills the 16:9 screen (as in PES5).
+// How:    The two 4-vertex converters (bilinear at 001D4190, point-sampled at 001D4230) jump to edge-aware copies at 000FE000. Everything not covered by a rule keeps the 3/4 squeeze.
+@@ P 7-272 @@
+
+// ---- [UI] Scrolling help text reaches the screen edges ----
+// Change: The scrolling help text runs all the way to the 16:9 screen edges instead of stopping at the 4:3 frame.
+@@ P 415-418 @@
+
+// ---- [HUD] Side radar of the vertical cameras moves out ----
+// Why:    The side radar sits at x 144 (right) or -239 (left), inside the scoreboard once the 2D is squeezed.
+// Change: The radar moves 44 px outward (52 px like the scoreboard, less 8 px), so its outer edge lines up with the scoreboard crests.
+// How:    The match code keeps a radar layout table at 00BDFAA0 (x, y, width, height for the bottom, top, right and left radar); the side entries become x 202.67 / -297.67 (44 px / 0.75, because the 2D is squeezed afterwards). The box is built from the table when the radar is set up, and the dots every frame. The table is only in memory during a match, so the two writes only happen when the radar code is loaded (16-bit check: the instruction at 00BC667C reads FAA0).
+@@ P 419-421 @@

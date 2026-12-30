@@ -1,0 +1,62 @@
+# gen4m.py: PES4 edge-aware 4-vertex converters (menus fill 16:9). Prints pnach lines.
+# Input vertices are 16 bytes (x, y, z as 12.4 fixed, GS centre x = 0x8000); output is one 64-bit GS XYZ word per vertex.
+import sys; sys.path.insert(0,sys.argv[0].rsplit('/',1)[0]); import mips2
+CAVE=0xFD000
+# per vertex: t8 = 1 (not squeezed) for a wide quad, or when the vertex lies 255 px or more from the centre and less than
+# 255 px + t3 (the per-quad edge band; 0 turns the rule off)
+edge=['sll t7,a3,1','addu t7,t7,a3','sra t7,t7,2',
+      'addiu t6,a3,-0x8000','subu t8,zero,t6','slt v1,t6,zero','movn t6,t8,v1','addiu t6,t6,-0xFF0','sltu t8,t6,t3','or t8,t8,t9']
+pack=['andi a3,a3,0xFFFF','andi t0,t0,0xFFFF','dsll t0,t0,16','or a3,a3,t0','lw v1,8(a0)','dsll32 v1,v1,0','or v1,v1,a3','sd v1,0(a1)',
+      'addiu a2,a2,-1','addiu a0,a0,16']
+L=(['A:','b C','li t5,0','B:','li t5,1',
+   'C:','lui t6,0xA','lw t7,0x7FF0(t6)','sltiu v1,t7,0x7FE0','beq v1,zero,NL','addu t7,t7,t6',
+   'lw v1,0(a0)','sw v1,0(t7)','lw v1,4(a0)','sw v1,4(t7)','sll t8,a2,4','addu t8,t8,a0','lw v1,-16(t8)','sw v1,8(t7)','lw v1,-12(t8)','sw v1,12(t7)',
+   'lw v1,8(a0)','sw v1,16(t7)','sw a2,20(t7)','sw ra,24(t7)','sw t5,28(t7)','lw t8,0x7FF0(t6)','addiu t8,t8,32','sw t8,0x7FF0(t6)','NL:','beq a2,zero,RET','nop',
+   # t9 = 1 when the first and last vertex reach both 4:3 edges (|x| >= 255 px): backgrounds and full-width bars,
+   # drawn fully unsqueezed so they fill the 16:9 screen
+   'sll t9,a2,4','addu t9,t9,a0','lw t6,-16(t9)','lw t7,0(a0)','slt v1,t6,t7','addu t8,t7,zero','movn t8,t6,v1','addu t9,t6,zero','movn t9,t7,v1',
+   # t3 = 1 for quads under 128 px (text glyphs, menu icons): no edge rule, so items moving past the 4:3 edge keep their shape
+   'subu t3,t9,t8','sltiu t3,t3,0x800',
+   # ...and for quads whose inner end is more than 115 px from the centre (e.g. the mode name on the right of the game
+   # mode carousel): the bars this rule is for run from near the centre out past the 4:3 edge
+   'addiu t6,t8,-0x8000','subu t0,zero,t6','slt v1,t6,zero','movn t6,t0,v1','addiu t7,t9,-0x8000','subu t0,zero,t7','slt v1,t7,zero','movn t7,t0,v1',
+   'slt v1,t7,t6','movn t6,t7,v1','slti t6,t6,0x731','sltiu t6,t6,1','or t3,t3,t6',
+   # t3 = edge band: up to 300 px (bar ends just past the 4:3 edge, e.g. the Exhibicion bar), only up to 262 px for quads in
+   # the low menu layers (depth z < 0x400, e.g. the mode names of the game mode carousel), none when disabled above
+   'lw t6,8(a0)','sltiu v1,t6,0x400','li t6,0x2D1','li t7,0x71','movn t6,t7,v1','movn t6,zero,t3','addu t3,t6,zero',
+   'slti t8,t8,0x7011','ori v1,zero,0x8FEF','slt t9,v1,t9','and t9,t9,t8',
+   # boot screen sprites (caller 001D7270) that are not full height (the Konami logo strips and the two halves of the
+   # adidas notice, whose textures have white margins) keep their 4:3 proportions with no edge or full-width stretching;
+   # the full-screen white sprite behind them still fills the 16:9 screen (as in PES5). t3 = 0 disables the edge rule.
+   'lui t6,0x1D','ori t6,t6,0x7270','bne ra,t6,NOFIX','sll v1,a2,4','addu v1,v1,a0',
+   'lw t7,-12(v1)','lw t6,4(a0)','subu t7,t7,t6','slt v1,t7,zero','subu t6,zero,t7','movn t7,t6,v1',
+   'slti t7,t7,0x1B80','movn t9,zero,t7','movn t3,zero,t7','NOFIX:',
+   # scoreboard (flags, score, half and clock at the top right during a match (match flag 0032AAC8 = 1; 002D0F50 switches between 2, 5 and 8 during play): first vertex at HUD depth z 0x440..0x4BF,
+   # y above -150 px, x right of +100 px) is moved 52 px right and 10 px down (t2 = x offset, t4 = y offset), as in PES5
+   'li t2,0','li t4,0','lui t6,0x33','lw t6,-0x5538(t6)','li t7,1','bne t6,t7,NOSB','lw t6,8(a0)','addiu t6,t6,-0x440','sltiu t6,t6,0x80','beq t6,zero,NOSB','lw t6,4(a0)','sltiu t6,t6,0x7690',
+   'beq t6,zero,NOSB','lw t6,0(a0)','ori t7,zero,0x8641','sltu t6,t6,t7','bne t6,zero,NOSB','nop','li t2,0x340','li t4,0xA0','NOSB:',
+   # quads that lie entirely past a 4:3 edge (all |x| >= 256 px + edge band, so all would be squeezed) are off screen in the
+   # unpatched game, but the squeeze would pull them into the side areas (e.g. the edge of the next panel in the team
+   # select screen and its team list): they are moved 1024 px down, out of the frame. Text (caller 001CB580) in the help
+   # bar (y >= 150 px) is kept, so the help text still scrolls to the screen edges; single vertices (a2 = 1, point-sampled
+   # single-vertex converter) are left alone.
+   'sltiu v1,a2,2','bne v1,zero,NOCULL','lui t6,0x1C','ori t6,t6,0xB580','bne ra,t6,CHK','lw t6,4(a0)','ori t7,zero,0x8960','sltu t6,t6,t7','beq t6,zero,NOCULL','CHK:',
+   'sll t6,a2,4','addu t6,t6,a0','lw t6,-16(t6)','lw t7,0(a0)','slt v1,t6,t7','addu t0,t7,zero','movn t0,t6,v1','movn t6,t7,v1',
+   'addiu t7,t3,0x1000','addiu v1,t0,-0x8000','slt v1,v1,t7','beq v1,zero,CULL','addiu v1,t6,-0x8000','addu v1,v1,t7','slti v1,v1,1','beq v1,zero,NOCULL','nop',
+   'CULL:','li t4,0x4000','NOCULL:',
+   'bne t5,zero,LP','li t1,-16',
+   # bilinear: edge vertex (|x| 255..300 px) or wide quad: x-8, else 0.75x rounded to a whole pixel, -8 (pieces sharing an
+   # edge then meet on a pixel boundary: fractional sprite edges left 1 px seams between menu bar pieces)
+   'LB:','lw a3,0(a0)','lw t0,4(a0)']+edge+['addiu t7,t7,0x2008','addu t7,t7,t2','and t7,t7,t1','addiu t7,t7,-8','addiu a3,a3,-8','movz a3,t7,t8','addiu t0,t0,-8','addu t0,t0,t4']+pack+
+   ['bne a2,zero,LB','addiu a1,a1,8','jr ra','nop',
+   # point-sampled: edge vertex or wide quad: (x & -16) - 1, else (0.75x + 0x2000 & -16) - 1
+   'LP:','lw a3,0(a0)','lw t0,4(a0)']+edge+['addiu t7,t7,0x2000','addu t7,t7,t2','movz a3,t7,t8','and a3,a3,t1','addiu a3,a3,-1','addu t0,t0,t4','and t0,t0,t1','addiu t0,t0,-1']+pack+
+   ['bne a2,zero,LP','addiu a1,a1,8',
+   'RET:','jr ra','nop'])
+out,lab=mips2.assemble(CAVE,L)
+J=lambda t:(2<<26)|(t>>2)
+for a,w,o,c in [(0x1D5500,J(lab['A']),'10C00014',' (j %08X)'%lab['A']),(0x1D5504,0,'00000000',''),
+                (0x1D55A0,J(lab['B']),'10C00015',' (j %08X)'%lab['B']),(0x1D55A4,0,'2409FFF0','')]:
+    print('patch=1,EE,%08X,word,%08X //%s%s'%(a,w,o,c))
+for a,w in out: print('patch=1,EE,%08X,word,%08X //00000000'%(a,w))
+print('end %08X'%(out[-1][0]+4),file=sys.stderr)

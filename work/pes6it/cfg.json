@@ -1,0 +1,79 @@
+{
+ "ref": "pes6it/ref.bin",
+ "tgt": "pes6it/elf.bin",
+ "title": "Pro Evolution Soccer 6 [SLES-54204] (I, Italian) CRC 6709D043",
+ "files": [
+  [
+   "../PES6/PES6/SLES-54203_7D2AF924_widescreen.pnach",
+   "pes6it/out/ws.pnach"
+  ],
+  [
+   "../PES6/PES6/SLES-54203_7D2AF924_LOD.pnach",
+   "pes6it/out/lod.pnach"
+  ],
+  [
+   "../PES6/PES6/SLES-54203_7D2AF924_camera.pnach",
+   "pes6it/out/cam.pnach"
+  ],
+  [
+   "../PES6/PES6/SLES-54203_7D2AF924_60Hz.pnach",
+   "pes6it/out/60.pnach"
+  ]
+ ],
+ "heap": {
+  "008F81E8": "008FEA28",
+  "008F82B0": "008FEAE0",
+  "008FA9E8": "009012E8",
+  "008FAA80": "00901380",
+  "008F8EC0": "008FF730",
+  "00529AA8": "0052DDA8",
+  "0051FF38": "00524238",
+  "00592743": "00596A43",
+  "00CCCE30": "00CD4FB0",
+  "00CCCE34": "00CD4FB4",
+  "00CA8990": "00CB0B10",
+  "00C915A4": "00C99504",
+  "002001D0": "002009B8",
+  "00200270": "00200A04",
+  "0020068C": "00200DD4",
+  "00200798": "00201BC4",
+  "0020132C": "00201F08"
+ },
+ "extended": {
+  "E0028990": "E0020B10",
+  "20CA89B0": "20CB0B30",
+  "20CA89C0": "20CB0B40"
+ },
+ "wordfix": {
+  "000FFC0C": "354A12E8",
+  "000FFC1C": "354A7534",
+  "001EFF3C": "3C0200CD",
+  "001EB4B4": "8C424FB0"
+ },
+ "textfix": [
+  [
+   "reads 8990",
+   "reads 0B10"
+  ],
+  [
+   "(1.6, set at runtime)",
+   "(2.0 at boot, set at runtime)"
+  ]
+ ],
+ "keep": [
+  "001E4FB0"
+ ],
+ "drop": [
+  "00201344",
+  "00204BC0",
+  "00204BC4",
+  "00204BC8",
+  "00204BCC",
+  "00204BD0",
+  "00204BD4",
+  "00204BD8"
+ ],
+ "origof": {
+  "000FF7B4": "0017B028"
+ }
+}

@@ -1,0 +1,179 @@
+gametitle=World Soccer Winning Eleven 6 International [SLUS-20623] (U) CRC 59D4DF34
+comment=Broadcasting camera: the TV1, TV2 and TV3 camera types zoom out 31% from a 25% higher camera
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The TV1, TV2 and TV3 cameras zoom out 31% from a 25% higher camera. The Close, Normal, Far,
+//               Wide, Zoom and Vertical cameras keep their original view.
+// Type:         [3D] camera only; no effect on menus or the HUD.
+// Use with:     the widescreen pnach (SLUS-20623_59D4DF34_widescreen.pnach).
+// Port:         Port of the PES2 patch (same code, 0x50 bytes lower).
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses
+//               000FE7FC-000FE96F and 000FF200-000FF273 are unused memory that holds the new code.
+//
+// CONTENTS
+//   1 [3D] TV1, TV2 and TV3 zoom out 31%
+//   2 [3D] TV1, TV2 and TV3 camera 25% higher
+//   3 [3D] The zoom-out also applies when a match switches to a TV camera
+
+[Broadcasting camera]
+author=NikoLiberty4
+description=The TV1, TV2 and TV3 camera types zoom out 31% from a 25% higher camera
+
+// ---- 1 [3D] TV1, TV2 and TV3 zoom out 31% ----
+// Why:    On the wider 16:9 screen the TV cameras still frame the play as tightly as on 4:3; zooming out shows more of
+//         the pitch around the ball.
+// Change: The TV1, TV2 and TV3 views are 31% wider; the other camera types keep their view.
+// How:    The camera type is byte +0x3C of the camera object [gp-31140]: 0-3 Close, Normal, Far and Wide, 4 TV1, 5 TV2,
+//         6 TV3, 7 Zoom, 8-10 Vertical. The view scale (0.7 + camera zoom) is set in 0157BA20 and 0157BB70; both now
+//         call new code at 000FF200 (hooks 0157BA54-0157BA64 and 0157BBCC-0157BBDC) that multiplies it by 1.31 for
+//         types 4-6.
+patch=1,EE,000FF200,word,46011040
+patch=1,EE,000FF204,word,9068003C
+patch=1,EE,000FF208,word,2508FFFC
+patch=1,EE,000FF20C,word,2D080003
+patch=1,EE,000FF210,word,11000005
+patch=1,EE,000FF214,word,00000000
+patch=1,EE,000FF218,word,3C083FA7
+patch=1,EE,000FF21C,word,3508AE14
+patch=1,EE,000FF220,word,44882000
+patch=1,EE,000FF224,word,46040842
+patch=1,EE,000FF228,word,03E00008
+patch=1,EE,000FF22C,word,00000000
+patch=1,EE,0157BA54,word,0C03FC80 //46011040
+patch=1,EE,0157BA58,word,00000000 //E7A10018
+patch=1,EE,0157BA5C,word,E7A10018 //C4610048
+patch=1,EE,0157BA60,word,46000803 //46011040
+patch=1,EE,0157BA64,word,00000000 //46000803
+patch=1,EE,0157BBCC,word,0C03FC80 //46011040
+patch=1,EE,0157BBD0,word,00000000 //E7A10018
+patch=1,EE,0157BBD4,word,E7A10018 //C4C10000
+patch=1,EE,0157BBD8,word,46000803 //46011040
+patch=1,EE,0157BBDC,word,00000000 //46000803
+
+// ---- 2 [3D] TV1, TV2 and TV3 camera 25% higher ----
+// Why:    A wider view from the same height looks flatter, so the camera is raised too (the same amount as in PES4 and
+//         later).
+// Change: The TV1, TV2 and TV3 cameras are 25% higher.
+// How:    The view builder (01580B60) loads the eye height at 01580BB0; that load now calls new code at 000FF240 that
+//         multiplies it by 1.25 for types 4-6. The camera object itself is left alone.
+patch=1,EE,000FF240,word,C4850004
+patch=1,EE,000FF244,word,8F88865C
+patch=1,EE,000FF248,word,9108003C
+patch=1,EE,000FF24C,word,2508FFFC
+patch=1,EE,000FF250,word,2D080003
+patch=1,EE,000FF254,word,11000005
+patch=1,EE,000FF258,word,00000000
+patch=1,EE,000FF25C,word,3C083FA0
+patch=1,EE,000FF260,word,35080000
+patch=1,EE,000FF264,word,44883800
+patch=1,EE,000FF268,word,46072942
+patch=1,EE,000FF26C,word,03E00008
+patch=1,EE,000FF270,word,00000000
+patch=1,EE,01580BB0,word,0C03FA00 //C4850004
+
+// ---- 3 [3D] The zoom-out also applies when a match switches to a TV camera ----
+// Why:    The game recomputes the view scale only when the camera zoom value changes. A match starts on the kick-off
+//         camera and then switches to the TV camera with the same zoom value, so the TV1-TV3 zoom-out above (which
+//         depends on the camera type) was never applied during play.
+// Change: The TV1, TV2 and TV3 zoom-out is applied as soon as the camera becomes a TV camera (and removed when it stops
+//         being one).
+// How:    The per-frame eye-height hook (01580BB0) now calls new code at 000FE800 first. When "camera type is 4-6"
+//         differs
+//         from the last value seen (kept in 000FE7FC), it calls the view-scale setter 0157BA20 once (camera
+//         [gp-31140]),
+//         keeping every register the view builder still uses, then continues into the height code at 000FF240.
+patch=1,EE,000FE800,word,27BDFF10
+patch=1,EE,000FE804,word,AFBF0000
+patch=1,EE,000FE808,word,FFA10008
+patch=1,EE,000FE80C,word,FFA20010
+patch=1,EE,000FE810,word,FFA30018
+patch=1,EE,000FE814,word,FFA40020
+patch=1,EE,000FE818,word,FFA50028
+patch=1,EE,000FE81C,word,FFA60030
+patch=1,EE,000FE820,word,FFA70038
+patch=1,EE,000FE824,word,FFA80040
+patch=1,EE,000FE828,word,FFA90048
+patch=1,EE,000FE82C,word,FFAA0050
+patch=1,EE,000FE830,word,FFAB0058
+patch=1,EE,000FE834,word,FFAC0060
+patch=1,EE,000FE838,word,FFAD0068
+patch=1,EE,000FE83C,word,FFAE0070
+patch=1,EE,000FE840,word,FFAF0078
+patch=1,EE,000FE844,word,FFB80080
+patch=1,EE,000FE848,word,FFB90088
+patch=1,EE,000FE84C,word,E7A00098
+patch=1,EE,000FE850,word,E7A1009C
+patch=1,EE,000FE854,word,E7A200A0
+patch=1,EE,000FE858,word,E7A300A4
+patch=1,EE,000FE85C,word,E7A400A8
+patch=1,EE,000FE860,word,E7A500AC
+patch=1,EE,000FE864,word,E7A600B0
+patch=1,EE,000FE868,word,E7A700B4
+patch=1,EE,000FE86C,word,E7A800B8
+patch=1,EE,000FE870,word,E7A900BC
+patch=1,EE,000FE874,word,E7AA00C0
+patch=1,EE,000FE878,word,E7AB00C4
+patch=1,EE,000FE87C,word,E7AC00C8
+patch=1,EE,000FE880,word,E7AD00CC
+patch=1,EE,000FE884,word,E7AE00D0
+patch=1,EE,000FE888,word,E7AF00D4
+patch=1,EE,000FE88C,word,E7B000D8
+patch=1,EE,000FE890,word,E7B100DC
+patch=1,EE,000FE894,word,E7B200E0
+patch=1,EE,000FE898,word,E7B300E4
+patch=1,EE,000FE89C,word,8F88865C
+patch=1,EE,000FE8A0,word,9108003C
+patch=1,EE,000FE8A4,word,2508FFFC
+patch=1,EE,000FE8A8,word,2D080003
+patch=1,EE,000FE8AC,word,25080001
+patch=1,EE,000FE8B0,word,3C090010
+patch=1,EE,000FE8B4,word,8D2AE7FC
+patch=1,EE,000FE8B8,word,110A0004
+patch=1,EE,000FE8BC,word,00000000
+patch=1,EE,000FE8C0,word,AD28E7FC
+patch=1,EE,000FE8C4,word,0C55EE88
+patch=1,EE,000FE8C8,word,00000000
+patch=1,EE,000FE8CC,word,DFA10008
+patch=1,EE,000FE8D0,word,DFA20010
+patch=1,EE,000FE8D4,word,DFA30018
+patch=1,EE,000FE8D8,word,DFA40020
+patch=1,EE,000FE8DC,word,DFA50028
+patch=1,EE,000FE8E0,word,DFA60030
+patch=1,EE,000FE8E4,word,DFA70038
+patch=1,EE,000FE8E8,word,DFA80040
+patch=1,EE,000FE8EC,word,DFA90048
+patch=1,EE,000FE8F0,word,DFAA0050
+patch=1,EE,000FE8F4,word,DFAB0058
+patch=1,EE,000FE8F8,word,DFAC0060
+patch=1,EE,000FE8FC,word,DFAD0068
+patch=1,EE,000FE900,word,DFAE0070
+patch=1,EE,000FE904,word,DFAF0078
+patch=1,EE,000FE908,word,DFB80080
+patch=1,EE,000FE90C,word,DFB90088
+patch=1,EE,000FE910,word,C7A00098
+patch=1,EE,000FE914,word,C7A1009C
+patch=1,EE,000FE918,word,C7A200A0
+patch=1,EE,000FE91C,word,C7A300A4
+patch=1,EE,000FE920,word,C7A400A8
+patch=1,EE,000FE924,word,C7A500AC
+patch=1,EE,000FE928,word,C7A600B0
+patch=1,EE,000FE92C,word,C7A700B4
+patch=1,EE,000FE930,word,C7A800B8
+patch=1,EE,000FE934,word,C7A900BC
+patch=1,EE,000FE938,word,C7AA00C0
+patch=1,EE,000FE93C,word,C7AB00C4
+patch=1,EE,000FE940,word,C7AC00C8
+patch=1,EE,000FE944,word,C7AD00CC
+patch=1,EE,000FE948,word,C7AE00D0
+patch=1,EE,000FE94C,word,C7AF00D4
+patch=1,EE,000FE950,word,C7B000D8
+patch=1,EE,000FE954,word,C7B100DC
+patch=1,EE,000FE958,word,C7B200E0
+patch=1,EE,000FE95C,word,C7B300E4
+patch=1,EE,000FE960,word,8FBF0000
+patch=1,EE,000FE964,word,27BD00F0
+patch=1,EE,000FE968,word,0803FC90
+patch=1,EE,000FE96C,word,00000000

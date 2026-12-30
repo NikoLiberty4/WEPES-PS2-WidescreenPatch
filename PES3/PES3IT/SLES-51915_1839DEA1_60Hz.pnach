@@ -1,0 +1,56 @@
+gametitle=Pro Evolution Soccer 3 [SLES-51915] (I) CRC 1839DEA1
+comment=Always 60 Hz (NTSC): the game boots in NTSC and the PAL/NTSC video-mode selector is skipped (never shown)
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The game boots in NTSC (60 Hz) and the PAL/NTSC video-mode selector is skipped (never shown).
+// Type:         [Other] video mode; not a rendering fix.
+// Use with:     any of the other pnaches, or on its own.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses
+//               000FFC00-000FFC4B are unused memory that holds the new code.
+//
+// CONTENTS
+//   1 [Other] The game boots in NTSC
+//   2 [Other] The video-mode selector is skipped
+
+[Always 60 Hz (NTSC)]
+author=NikoLiberty4
+description=Boots in NTSC (60 Hz) and skips the PAL/NTSC video-mode selector
+
+// ---- 1 [Other] The game boots in NTSC ----
+// Change: The video setting is NTSC (60 Hz) from boot.
+// How:    The start-up code (010E1880) sets the video setting (01303F34) to PAL (1); it now stores 0 (NTSC), so the
+//         display mode chosen at start-up (0111E8E0) is NTSC. Also written once at load (patch=0), since this code runs
+//         before the per-frame patches are first applied.
+patch=0,EE,010E18B0,word,AC203F34 //AC243F34 (sw zero instead of 1)
+patch=1,EE,010E18B0,word,AC203F34 //AC243F34 (sw zero instead of 1)
+
+// ---- 2 [Other] The video-mode selector is skipped ----
+// Why:    The PAL versions ask for PAL or NTSC at every boot.
+// Change: The selector is never shown; the screen stays black until the game starts.
+// How:    The main loop's per-frame call to 012389D0 (at 010E0488) goes through a check at 000FFC00 first. When the
+//         selector overlay is loaded (state at 016143D8, dispatch at 01612240, setting setter call at 016122C4), is
+//         starting up or waiting for input (states 0-2, before the menu is drawn) and the setting is NTSC, it does what
+//         "Iniciar juego" does (state 14).
+patch=1,EE,010E0488,word,0C03FF00 //0C48E274 (jal 000FFC00)
+patch=1,EE,000FFC00,word,3C080161 //00000000
+patch=1,EE,000FFC04,word,8D092240 //00000000
+patch=1,EE,000FFC08,word,3C0A2C41 //00000000
+patch=1,EE,000FFC0C,word,354A000F //00000000
+patch=1,EE,000FFC10,word,152A000C //00000000
+patch=1,EE,000FFC14,word,8D0922C4 //00000000
+patch=1,EE,000FFC18,word,3C0A0C48 //00000000
+patch=1,EE,000FFC1C,word,354AF1A4 //00000000
+patch=1,EE,000FFC20,word,152A0008 //00000000
+patch=1,EE,000FFC24,word,8D0943D8 //00000000
+patch=1,EE,000FFC28,word,2D2A0003 //00000000
+patch=1,EE,000FFC2C,word,11400005 //00000000
+patch=1,EE,000FFC30,word,3C0B0130 //00000000
+patch=1,EE,000FFC34,word,8D6B3F34 //00000000
+patch=1,EE,000FFC38,word,15600002 //00000000
+patch=1,EE,000FFC3C,word,2409000E //00000000
+patch=1,EE,000FFC40,word,AD0943D8 //00000000
+patch=1,EE,000FFC44,word,0848E274 //00000000
+patch=1,EE,000FFC48,word,00000000 //00000000

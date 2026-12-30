@@ -1,0 +1,41 @@
+gametitle=X
+comment=Broadcasting camera: the Broadcasting, Broadcasting 2 and Broadcasting 3 camera types zoom out 35% from a 25% higher camera; Close, Normal, Far and Wide zoom out 5%
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The Broadcasting, Broadcasting 2 and Broadcasting 3 cameras zoom out 35% from a 25% higher camera; Close, Normal, Far and Wide zoom out 5%.
+// Type:         [3D] camera only; no effect on menus or the HUD.
+// Use with:     the widescreen pnach.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses 000FF200-000FF23B are unused memory that holds the new code.
+//
+// CONTENTS
+
+[Broadcasting camera]
+author=NikoLiberty4
+description=The Broadcasting, Broadcasting 2 and Broadcasting 3 camera types zoom out 35% from a 25% higher camera; Close, Normal, Far and Wide zoom out 5%
+
+// ---- [3D] Broadcasting zooms out 35%; Close, Normal, Far and Wide 5% ----
+// Why:    On the wider 16:9 screen the cameras still frame the play as tightly as on 4:3; zooming out shows more of the pitch around the ball.
+// Change: Wider views:
+//         - Broadcasting (camera type 5): 35% wider;
+//         - Close, Normal, Far and Wide (types 0-3): 5% wider.
+// How:    The camera code passes focal length 1430 to the projection setup. A routine at 000FF200 passes 1059.3 instead (1430 / 1.35) when the camera type at 00596A43 is 5, and 1361.9 (1430 / 1.05) for types 0-3, which go through the same code.
+@@ P 1-17 @@
+
+// ---- [3D] Broadcasting 2 and 3 zoom out 35% ----
+// Change: Broadcasting 2 and 3 (camera types 6 and 7) are 35% wider.
+// How:    They have their own camera code: focal length 1960 -> 1448 at every site.
+@@ P 18-22 @@
+
+// ---- [3D] Kick-off intro ends at the new zoom ----
+// Why:    The kick-off intro animates the zoom from 8800 down to a stored target (1960 for Broadcasting 2 and 3, 1430 for the others); with only live play patched, the view jumped when play started.
+// Change: The intro ends at the patched zoom, so there is no jump at kick-off.
+// How:    The target is set at 002056CC-002056E0: Broadcasting 2 and 3 get 1448 (lui 44B5); the other types call the routine at 000FF200 and store its result (sw v0 instead of v1).
+@@ P 23-26 @@
+
+// ---- [3D] Broadcasting cameras 25% higher ----
+// Why:    A wider view from the same height looks flatter, so the camera is raised too.
+// Change: Broadcasting, Broadcasting 2 and Broadcasting 3 are 25% higher.
+// How:    Each camera type has an entry in the camera settings table; the Broadcasting entry (type 5) holds the camera height -3835, now -4794. Broadcasting 2 and 3 (types 6 and 7) have their own height, -3584 -> -4480 (a float).
+@@ P 27-28 @@

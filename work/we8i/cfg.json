@@ -1,0 +1,48 @@
+{
+ "ref": "s7/eeMemory.bin.orig",
+ "tgt": "we8i/elf.bin",
+ "title": "World Soccer Winning Eleven 8 International [SLUS-21117] (U) CRC 8B645E10",
+ "files": [
+  [
+   "../PES4/PES4/SLES-52760_2E68B673_widescreen.pnach",
+   "we8i/out/ws.pnach"
+  ],
+  [
+   "../PES4/PES4/SLES-52760_2E68B673_LOD.pnach",
+   "we8i/out/lod.pnach"
+  ],
+  [
+   "../PES4/PES4/SLES-52760_2E68B673_camera.pnach",
+   "we8i/out/cam.pnach"
+  ]
+ ],
+ "heap": {
+  "0032AAC8": "00328FC4",
+  "002D0F88": "002D0E48",
+  "00BF50A0": "00BF53A0",
+  "00BF0000": "00BF0000",
+  "00BCF080": "00BCF3A0",
+  "00BB5B9C": "00BB5EEC"
+ },
+ "extended": {
+  "E002F080": "E002F3A0",
+  "20BCF0A0": "20BCF3C0",
+  "20BCF0B0": "20BCF3D0"
+ },
+ "keep": [
+  "001D1030"
+ ],
+ "origof": {
+  "000FF118": "00176000"
+ },
+ "wordfix": {
+  "001D5624": "8C4253A0",
+  "001D9D40": "3C0200BF"
+ },
+ "textfix": [
+  [
+   "reads F080",
+   "reads F3A0"
+  ]
+ ]
+}

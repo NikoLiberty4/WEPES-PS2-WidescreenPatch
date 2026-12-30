@@ -1,0 +1,111 @@
+gametitle=X
+comment=X
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The 3D fills the 16:9 screen; menus and backgrounds reach the screen edges; the HUD, text and icons keep their 4:3 proportions; the scoreboard and clock move toward the corners; stadium parts at the sides of the wider view stay visible.
+// Optional:     x
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and How (technical details). Lines ending in //XXXXXXXX show the original value at that address; the long runs at 000FF000-000FF06F, 000FF100-000FF113 and 000FF700-000FFCF3 are new code placed in unused memory.
+// Tags:         [3D] 3D rendering, [UI] menus and boot screens, [HUD] in-match overlay, [UI+HUD] code shared by both, [3D in menu] a 3D object moved to fit the 2D menu layout.
+//
+// CONTENTS
+
+
+// =====================================================================================================================
+// SECTION 0 - [3D] 3D RENDERING
+// =====================================================================================================================
+
+// ---- [3D] Hor+ widescreen projection ----
+// Change: Every 3D scene (match, replays, the 3D player models in menus) fills the 16:9 screen with a wider view instead of a stretched 4:3 picture. No 2D sprite is touched.
+// How:    From the PCSX2 database patch by Arapapa.
+gsaspectratio=16:9
+@@ P 1-4 @@
+
+// =====================================================================================================================
+// SECTION 0 - [UI/HUD] 2D RENDERING (menus, boot screens and the in-match HUD)
+// =====================================================================================================================
+
+// ---- [UI+HUD] 2D squeeze in the vertex converters ----
+// Why:    After the hor+ 3D the game still draws its 2D sprites for a 4:3 screen, so on a 16:9 screen they would look stretched.
+// Change: All 2D graphics are squeezed to 3/4 width around the screen centre, so they keep their 4:3 shape. The changes after this one make exceptions (backgrounds that fill 16:9, HUD elements that follow 3D positions or move to the corners, clip rectangles).
+// How:    The squeeze is done in the game's four 2D vertex converters, one part each below.
+// Part:   converter (normal mode)
+@@ P 5-27 @@
+
+// Part:   single-vertex converter (normal mode)
+@@ P 28-42 @@
+
+// Part:   converter (point-sampled mode)
+@@ P 43-66 @@
+
+// Part:   single-vertex converter (point-sampled mode), with the player-marker helper used by the next change
+@@ P 67-85 @@
+
+// ---- [HUD] Player markers stay over the players ----
+// Why:    The markers (the cursor and the "1" above players) follow the 3D players, which are already placed for 16:9.
+// Change: The markers are not squeezed, so they stay over the players.
+@@ P 86-87 @@
+
+// ---- [UI] Clip boxes of list panels are squeezed too ----
+// Why:    List panels (team selection etc.) clip their contents to a box; with the contents squeezed but not the box, badges near the panel edges were cut off.
+// Change: The clip boxes are squeezed the same way, so badges are not cut off.
+@@ P 88-110 @@
+
+// ---- [UI] The scrolling help line scrolls along the whole bar ----
+// Why:    The scrolling help line's clip box (13..505 in the 512 px frame) is squeezed to 73..443 with the rest of the 2D, while the help bar reaches the screen edges.
+// Change: The clip box is widened by 64 px on each side (9..507), like the help bar's rounded ends, so the text scrolls along the whole bar.
+@@ P 111-119 @@
+
+// ---- [UI+HUD] Main HUD routine: corner moves and menu exceptions ----
+// Change: Besides squeezing, this routine:
+//         - [HUD] moves the clock, score and flags 64 px outward and 10 px down (only during a match);
+//         - [HUD] moves the added-time board and the set-piece icons (free kick etc.) 64 px left and 10 px down;
+//         - [UI] stretches backgrounds and full-width bars to the screen edges;
+//         - [UI+HUD] hides graphics that were off-screen in 4:3, so the squeeze does not pull them into view;
+//         - [UI] keeps the Konami logo strip at 4:3 proportions (full-screen images fill the screen);
+//         - [HUD] keeps the shot power bar in place above the player name;
+//         - [HUD] keeps the radar dots inside the radar box (side radar of the vertical cameras);
+//         - [UI] moves the rounded ends and the "?" icon of the menu help bar to the screen edges without stretching them, and lets the help text scroll along the whole bar.
+// How:    New code at 000FF000 and 000FF860.
+@@ P 120-437 @@
+
+// ---- [UI+HUD] Text near the 4:3 edges is not cut off ----
+// Why:    The game hides text outside a visibility window that matches the 4:3 screen.
+// Change: The window is widened to the full 16:9 width.
+@@ P 438-440 @@
+
+// ---- [UI] Edit mode: the clip box around the 3D player model is squeezed ----
+// Why:    The edit screen clips the 3D player model to a 2D box that was left at its 4:3 position, cutting the model off.
+// Change: The box is squeezed the same way as the rest of the 2D, so the model is not cut off.
+// How:    Only the menu's 2D clip rectangle changes; the model itself is drawn by section 1.
+@@ P 441-464 @@
+
+// ---- [3D in menu] Edit mode: the 3D player model fits the squeezed layout ----
+// Why:    The squeezed 2D layout of the edit screen expects the player model nearer the centre.
+// Change: The 3D player model is placed where the squeezed 2D layout expects it. It only affects the model in the edit screen.
+// How:    Unlike the rest of this section this moves a 3D object, not a 2D sprite: its x position is multiplied by 0.75.
+@@ P 465-472 @@
+
+// ---- [HUD] Side radar of the vertical cameras moves out ----
+// Why:    The side radar sits at x 144 (right) or -239 (left), inside the scoreboard once the 2D is squeezed.
+// Change: The radar moves 56 px outward (64 px like the scoreboard, less 8 px), so its outer edge lines up with the scoreboard crests.
+// How:    The match code keeps a radar layout table at 00CFFD80 (x, y, width, height for the bottom, top, right and left radar); the side entries become x 218.67 / -313.67 (56 px / 0.75, because the 2D is squeezed afterwards). The box is built from the table when the radar is set up, and the dots every frame. The table is only in memory during a match, so the two writes only happen when the radar code is loaded (16-bit check: the instruction at 00CE7DE4 reads FD80).
+@@ P 473-475 @@
+
+
+// =====================================================================================================================
+// SECTION 0 - [3D] STADIUM VISIBILITY IN THE WIDER VIEW
+// =====================================================================================================================
+
+// ---- [3D] Stadium sections stay visible at the sides ----
+// Why:    During a match the game hides stadium sections outside its 4:3 view (depending on the camera and where it looks), which left holes at the sides of the 16:9 screen (missing stand corners).
+// Change: Stadium sections are never hidden by the camera code, except the roof (object 11), which the gameplay cameras hide so it does not block the view. The main stand behind the camera is still hidden (a different routine switches it off).
+// How:    New code at 000FF100.
+@@ P 476-482 @@
+
+// ---- [3D] Ad boards and stand ends stay visible at the sides ----
+// Why:    During a match the game also switches parts of three stadium objects (the ad boards and the stand ends around the pitch, objects 1, 7 and 21) on and off depending on where the camera looks, using the 4:3 view, which left a hole at the side (e.g. the left stand end).
+// Change: Parts of these objects always stay visible, as in PES5 and PES6.
+// How:    The part setter 001820C0 jumps to new code at 000FF190.
+@@ P 483-495 @@

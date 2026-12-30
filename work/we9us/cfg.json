@@ -1,0 +1,52 @@
+{
+ "ref": "mem/SLES-53544/eeMemory.bin",
+ "tgt": "we9us/elf.bin",
+ "title": "World Soccer Winning Eleven 9 [SLUS-21220] (U) CRC 4429BEFE",
+ "files": [
+  [
+   "../PES5/PES5/SLES-53544_83D55674_widescreen.pnach",
+   "we9us/out/ws.pnach"
+  ],
+  [
+   "../PES5/PES5/SLES-53544_83D55674_LOD.pnach",
+   "we9us/out/lod.pnach"
+  ],
+  [
+   "../PES5/PES5/SLES-53544_83D55674_camera.pnach",
+   "we9us/out/cam.pnach"
+  ],
+  [
+   "../PES5/PES5/SLES-53544_83D55674_widecamera.pnach",
+   "we9us/out/wcam.pnach"
+  ],
+  [
+   "we9us/pes5_android_no60.pnach",
+   "we9us/out/android.pnach"
+  ]
+ ],
+ "heap": {
+  "00CAA850": "00CAC7D0",
+  "00C8A340": "00C8C2C0",
+  "00C71714": "00C736B4"
+ },
+ "extended": {
+  "E002A340": "E002C2C0",
+  "20C8A360": "20C8C2E0",
+  "20C8A370": "20C8C2F0"
+ },
+ "keep": [],
+ "wordfix": {
+  "001EF98C": "3C0200CB",
+  "001EAF64": "8C42C7D0"
+ },
+ "textfix": [
+  [
+   "reads A340",
+   "reads C2C0"
+  ],
+  [
+   "(1.6, set at runtime)",
+   "(2.0 at boot, set at runtime)"
+  ]
+ ]
+}

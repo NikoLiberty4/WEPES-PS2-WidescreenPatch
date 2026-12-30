@@ -1,0 +1,67 @@
+gametitle=Pro Evolution Soccer 6 [SLES-54361] (G) CRC 592B6A75
+comment=Always 60 Hz (NTSC): the game boots in NTSC and the PAL/NTSC video-mode selector is skipped (never shown)
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The game boots in NTSC (60 Hz) and the PAL/NTSC video-mode selector is skipped (never shown).
+// Type:         [Other] video mode; not a rendering fix.
+// Use with:     any of the other pnaches, or on its own.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses
+//               000FFC00-000FFC87 are unused memory that holds the new code.
+//
+// CONTENTS
+//   1 [Other] The video-mode selector is skipped
+//   2 [Other] The game boots in NTSC
+
+[Always 60 Hz (NTSC)]
+author=NikoLiberty4
+description=Boots in NTSC (60 Hz) and skips the PAL/NTSC video-mode selector
+
+// ---- 1 [Other] The video-mode selector is skipped ----
+// Why:    The PAL versions ask for PAL or NTSC at every boot.
+// Change: The selector is never shown; the screen stays black until the game starts.
+// How:    The main loop's per-frame call at 001210F8 now goes through a check at 000FFC00. While the selector overlay
+//         is loaded (recognised by two of its instructions) and is starting up or waiting for input (its state below
+//         3), the check moves the selector straight on as if a choice had been made.
+patch=1,EE,001210F8,word,0C03FF00 //0C0736D8 (jal 000FFC00)
+patch=1,EE,000FFC00,word,3C080090 //00000000
+patch=1,EE,000FFC04,word,8D0981E8 //00000000
+patch=1,EE,000FFC08,word,3C0A8C42 //00000000
+patch=1,EE,000FFC0C,word,354AA9E8 //00000000
+patch=1,EE,000FFC10,word,152A0019 //00000000
+patch=1,EE,000FFC14,word,8D0982B0 //00000000
+patch=1,EE,000FFC18,word,3C0A0C0B //00000000
+patch=1,EE,000FFC1C,word,354A6C64 //00000000
+patch=1,EE,000FFC20,word,152A0015 //00000000
+patch=1,EE,000FFC24,word,8D09A9E8 //00000000
+patch=1,EE,000FFC28,word,2D2A0003 //00000000
+patch=1,EE,000FFC2C,word,11400012 //00000000
+patch=1,EE,000FFC30,word,3C0B0053 //00000000
+patch=1,EE,000FFC34,word,8D6B9AA8 //00000000
+patch=1,EE,000FFC38,word,1160000D //00000000
+patch=1,EE,000FFC3C,word,00000000 //00000000
+patch=1,EE,000FFC40,word,27BDFFF0 //00000000
+patch=1,EE,000FFC44,word,FFBF0000 //00000000
+patch=1,EE,000FFC48,word,0C23E3B0 //00000000
+patch=1,EE,000FFC4C,word,00000000 //00000000
+patch=1,EE,000FFC50,word,DFBF0000 //00000000
+patch=1,EE,000FFC54,word,27BD0010 //00000000
+patch=1,EE,000FFC58,word,3C080090 //00000000
+patch=1,EE,000FFC5C,word,24090003 //00000000
+patch=1,EE,000FFC60,word,AD09AA80 //00000000
+patch=1,EE,000FFC64,word,24090008 //00000000
+patch=1,EE,000FFC68,word,10000003 //00000000
+patch=1,EE,000FFC6C,word,AD09A9E8 //00000000
+patch=1,EE,000FFC70,word,2409000E //00000000
+patch=1,EE,000FFC74,word,AD09A9E8 //00000000
+patch=1,EE,000FFC78,word,080736D8 //00000000
+patch=1,EE,000FFC7C,word,00000000 //00000000
+
+// ---- 2 [Other] The game boots in NTSC ----
+// Change: The video setting is NTSC (60 Hz) from boot.
+// How:    The boot call at 001204E8 goes through a stub at 000FFC80 that sets a0 = 0 (NTSC) before the original call.
+patch=1,EE,001204E8,word,0C03FF20 //0C0736AC (jal stub: video setting NTSC at boot)
+patch=1,EE,000FFC80,word,080736AC //00000000
+patch=1,EE,000FFC84,word,00002021 //00000000

@@ -1,0 +1,12 @@
+gametitle=Pro Evolution Soccer 3 [SLES-51912] (E) CRC 32DC1660
+comment=Max level of detail: 3D models (players) always use their most detailed version
+
+// [3D] Everything in this file is a 3D rendering fix (player model detail); it has no effect on menus or the HUD.
+
+[Max level of detail]
+author=NikoLiberty4
+description=3D models (players) always use their most detailed version, at any camera distance
+
+// The game switches players to simpler models as the camera moves away, using a table of distances
+// (0.056, 0.667, 1.0, 1.333, 1.98). Every distance after the first is set to 1000, so the full-detail model is always used.
+@@ P 1-4 @@

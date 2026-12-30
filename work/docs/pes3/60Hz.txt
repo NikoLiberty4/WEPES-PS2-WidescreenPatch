@@ -1,0 +1,27 @@
+gametitle=X
+comment=X
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The game boots in NTSC (60 Hz) and the PAL/NTSC video-mode selector is skipped (never shown).
+// Type:         [Other] video mode; not a rendering fix.
+// Use with:     any of the other pnaches, or on its own.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses 000FFC00-000FFC4B are unused memory that holds the new code.
+//
+// CONTENTS
+
+[Always 60 Hz (NTSC)]
+author=NikoLiberty4
+description=X
+
+// ---- [Other] The game boots in NTSC ----
+// Change: The video setting is NTSC (60 Hz) from boot.
+// How:    The start-up code (010E1880) sets the video setting (01304034) to PAL (1); it now stores 0 (NTSC), so the display mode chosen at start-up (0111E8E0) is NTSC. Also written once at load (patch=0), since this code runs before the per-frame patches are first applied.
+@@ P 1-2 @@
+
+// ---- [Other] The video-mode selector is skipped ----
+// Why:    The PAL versions ask for PAL or NTSC at every boot.
+// Change: The selector is never shown; the screen stays black until the game starts.
+// How:    The main loop's per-frame call to 012389D0 (at 010E0488) goes through a check at 000FFC00 first. When the selector overlay is loaded (state at 01614B58, dispatch at 01612850, setting setter call at 016128D4), is starting up or waiting for input (states 0-2, before the menu is drawn) and the setting is NTSC, it does what "Iniciar juego" does (state 14).
+@@ P 3-22 @@

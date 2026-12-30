@@ -1,0 +1,435 @@
+gametitle=World Soccer Winning Eleven 6 Final Evolution [SLPM-62268] (J) CRC FF1313A7
+comment=16:9 widescreen (work in progress): 3D hor+, 2D kept at 4:3 proportions, menu backgrounds filling the 16:9 screen
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The 3D fills the 16:9 screen; menus and backgrounds reach the screen edges; the HUD, text and icons
+//               keep their 4:3 proportions; the scoreboard, clock and vertical-camera radar move toward the corners.
+// Engine:       WE6 Final Evolution runs an early version of the PES3/WE7 engine, not the PES2/WE6 one, so its 3D fix
+//               is the same as PES3's and its 2D squeeze works differently from the other games in this folder.
+// Optional:     SLPM-62268_FF1313A7_camera.pnach (Broadcasting camera).
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses
+//               000FDF00-000FFFFF are unused memory that holds the new code.
+// Tags:         [3D] 3D rendering, [UI] menus and boot screens, [HUD] in-match overlay, [UI+HUD] code shared by both.
+//
+// CONTENTS
+//   Section 1 - [3D] 3D RENDERING
+//     1.1 [3D] Hor+ widescreen projection
+//     1.2 [3D] Render fix (part of the same database patch)
+//   Section 2 - [UI/HUD] 2D RENDERING (menus and the in-match HUD)
+//     2.1 [UI+HUD] 2D squeeze: every sprite corner sent to the GS
+//     2.2 [UI] Menu transitions: the black fade fills the 16:9 screen
+//     2.3 [UI] Clip rectangles squeezed with the sprites (strategy-screen position badges)
+//     2.4 [UI] Menu backgrounds, full-width sprites and corner bands stay wide
+//     2.5 [HUD] Side radar of the vertical cameras moves out
+//     2.6 [HUD] Scoreboard and clock move toward the corners
+//     2.7 [UI+HUD] The squeeze and the HUD moves applied to each corner
+//     2.8 [HUD] Player cursor stays over the player
+//     2.9 [UI+HUD] Hooks that run the 2D code
+
+// =====================================================================================================================
+// SECTION 1 - [3D] 3D RENDERING
+// =====================================================================================================================
+
+// ---- 1.1 [3D] Hor+ widescreen projection ----
+// Change: The 3D (match, replays, menus) fills the 16:9 screen with a wider view instead of a stretched 4:3 picture.
+// How:    The horizontal projection axis is scaled by 0.75 (011C5C6C-011C5C78), from the PCSX2 database patch by
+//         Arapapa.
+gsaspectratio=16:9
+patch=1,EE,011C5C6C,word,3C013F40 //00000000 (increases hor. axis)
+patch=1,EE,011C5C70,word,44810000 //00000000
+patch=1,EE,011C5C78,word,4600C602 //00000000
+
+// ---- 1.2 [3D] Render fix (part of the same database patch) ----
+// Change: Completes the hor+ view; it comes with the database patch, which calls it "render fix".
+// How:    A 3D scale constant at 01311028 changes from 1.0 to 1.336 (lui 3F80 -> 3FAB, about 4/3), the same site as
+//         PES3 010D1F18 and WE7 01159D58.
+patch=1,EE,01311028,word,3C023FAB //3C023F80
+
+// =====================================================================================================================
+// SECTION 2 - [UI/HUD] 2D RENDERING (menus and the in-match HUD)
+// =====================================================================================================================
+
+// ---- 2.1 [UI+HUD] 2D squeeze: every sprite corner sent to the GS ----
+// Why:    After the hor+ 3D the game still lays out its 2D (menus, text, HUD) for a 4:3 screen, so on a 16:9 screen it
+//         would look stretched.
+// Change: Every 2D sprite is squeezed to 3/4 width around the screen centre, so the 2D keeps its 4:3 proportions. The
+//         rules below keep some sprites wide (menu backgrounds, transition fades) or move them (scoreboard, clock,
+//         radar).
+// How:    Every 2D GS register write goes through one of two helpers, 011C4938 and 011C5158 (a0 = packet, a1 = GS
+//         register, a2 = value). Both are hooked. For sprite corners (registers XYZ2 / XYZ3) the x in the low 16 bits
+//         (12.4 fixed point, frame centre 0x8000) becomes (3x + 0x8000) / 4. This first block is the 011C4938 helper,
+//         which only squeezes.
+patch=1,EE,000FE000,word,8C820000
+patch=1,EE,000FE004,word,30A8FFFE
+patch=1,EE,000FE008,word,24090040
+patch=1,EE,000FE00C,word,15090017
+patch=1,EE,000FE010,word,00000000
+patch=1,EE,000FE014,word,30C807FF
+patch=1,EE,000FE018,word,00065402
+patch=1,EE,000FE01C,word,314A07FF
+patch=1,EE,000FE020,word,15000003
+patch=1,EE,000FE024,word,2D49027F
+patch=1,EE,000FE028,word,1120001C
+patch=1,EE,000FE02C,word,00000000
+patch=1,EE,000FE030,word,00084840
+patch=1,EE,000FE034,word,01284821
+patch=1,EE,000FE038,word,25290140
+patch=1,EE,000FE03C,word,00094882
+patch=1,EE,000FE040,word,01284823
+patch=1,EE,000FE044,word,000A5840
+patch=1,EE,000FE048,word,016A5821
+patch=1,EE,000FE04C,word,256B0143
+patch=1,EE,000FE050,word,000B5882
+patch=1,EE,000FE054,word,016A5823
+patch=1,EE,000FE058,word,000B5C00
+patch=1,EE,000FE05C,word,012B4821
+patch=1,EE,000FE060,word,00C9302D
+patch=1,EE,000FE064,word,1000000D
+patch=1,EE,000FE068,word,00000000
+patch=1,EE,000FE06C,word,30A8FFF7
+patch=1,EE,000FE070,word,24090005
+patch=1,EE,000FE074,word,15090009
+patch=1,EE,000FE078,word,00000000
+patch=1,EE,000FE07C,word,30C8FFFF
+patch=1,EE,000FE080,word,00084840
+patch=1,EE,000FE084,word,01284821
+patch=1,EE,000FE088,word,340A8000
+patch=1,EE,000FE08C,word,012A4821
+patch=1,EE,000FE090,word,00094882
+patch=1,EE,000FE094,word,01284823
+patch=1,EE,000FE098,word,00C9302D
+patch=1,EE,000FE09C,word,08471250
+patch=1,EE,000FE0A0,word,00000000
+
+// ---- 2.2 [UI] Menu transitions: the black fade fills the 16:9 screen ----
+// Why:    When a main-menu item is selected, the transition to the next screen fills the screen with black; squeezed,
+//         the fill left the sides of the 16:9 screen uncovered.
+// Change: Fills that span the whole frame width are not squeezed.
+// How:    This block is the 011C5158 helper, which runs the rules below before squeezing. The rectangle fill routine
+//         011FEB30 writes its corners from return addresses 011FEC90 / 011FECB8 with x0, y0, x1, y1 in s0..s3; fills
+//         from x 0 or less to x 640 or more stay wide.
+patch=1,EE,000FE0A4,word,8C820000
+
+// ---- 2.3 [UI] Clip rectangles squeezed with the sprites (strategy-screen position badges) ----
+// Why:    List panels set a clip rectangle (GS SCISSOR register) in 4:3 screen positions. With only the sprites
+//         squeezed, sprites at the edge of a panel fell outside its rectangle and were cut off: the position badges
+//         (GK, CB, ...) of the strategy screen were missing.
+// Change: Clip rectangles are squeezed like the sprites, so everything inside a panel stays visible. The full-screen
+//         rectangle is left as it is.
+// How:    In both helpers, writes to SCISSOR_1 / SCISSOR_2 (registers 0x40 / 0x41; x0 = bits 0-10, x1 = bits 16-26,
+//         screen pixels 0..639) get x' = 0.75x + 80 (x1 rounded up). The rectangle 0..639 is skipped. The 011C4938
+//         helper does the same before its squeeze.
+patch=1,EE,000FE0A8,word,30A8FFFE
+patch=1,EE,000FE0AC,word,24090040
+patch=1,EE,000FE0B0,word,15090017
+patch=1,EE,000FE0B4,word,00000000
+patch=1,EE,000FE0B8,word,30C807FF
+patch=1,EE,000FE0BC,word,00065402
+patch=1,EE,000FE0C0,word,314A07FF
+patch=1,EE,000FE0C4,word,15000003
+patch=1,EE,000FE0C8,word,2D49027F
+patch=1,EE,000FE0CC,word,112000DE
+patch=1,EE,000FE0D0,word,00000000
+patch=1,EE,000FE0D4,word,00084840
+patch=1,EE,000FE0D8,word,01284821
+patch=1,EE,000FE0DC,word,25290140
+patch=1,EE,000FE0E0,word,00094882
+patch=1,EE,000FE0E4,word,01284823
+patch=1,EE,000FE0E8,word,000A5840
+patch=1,EE,000FE0EC,word,016A5821
+patch=1,EE,000FE0F0,word,256B0143
+patch=1,EE,000FE0F4,word,000B5882
+patch=1,EE,000FE0F8,word,016A5823
+patch=1,EE,000FE0FC,word,000B5C00
+patch=1,EE,000FE100,word,012B4821
+patch=1,EE,000FE104,word,00C9302D
+patch=1,EE,000FE108,word,100000CF
+patch=1,EE,000FE10C,word,00000000
+patch=1,EE,000FE110,word,30A8FFF7
+patch=1,EE,000FE114,word,24090005
+patch=1,EE,000FE118,word,150900CB
+patch=1,EE,000FE11C,word,00000000
+patch=1,EE,000FE120,word,3C0D0010
+patch=1,EE,000FE124,word,3C08011F
+patch=1,EE,000FE128,word,3509EC90
+patch=1,EE,000FE12C,word,13E90003
+patch=1,EE,000FE130,word,3509ECB8
+patch=1,EE,000FE134,word,17E90008
+patch=1,EE,000FE138,word,00000000
+patch=1,EE,000FE13C,word,2A0906C1
+patch=1,EE,000FE140,word,11200005
+patch=1,EE,000FE144,word,2A490940
+patch=1,EE,000FE148,word,15200003
+patch=1,EE,000FE14C,word,00000000
+patch=1,EE,000FE150,word,100000BD
+patch=1,EE,000FE154,word,00000000
+
+// ---- 2.4 [UI] Menu backgrounds, full-width sprites and corner bands stay wide ----
+// Why:    Menu backgrounds and header bands are drawn up to the 4:3 screen edge; squeezed, they would stop short of the
+//         16:9 edge.
+// Change: These sprites are not squeezed:
+//         - sprites touching both side edges (full width);
+//         - sprites touching a side edge that are at least 448 px tall and 64 px wide (menu backgrounds; thinner
+//           full-height bars such as the light blue bar of the pause menu are squeezed with their panel);
+//         - corner bands: touching a side edge and the top or bottom edge, at least 64 px wide and at most 130 px tall
+//           (main-menu header, bottom-right www.konami.com band), as in PES2;
+//         - gradient background tiles: the strategy screen background is a 3 x 3 grid of gradient tiles 213 px wide and
+//           150 px tall; tiles 212 to 215 px wide and at least 140 px tall stay wide, so the whole grid fills the 16:9
+//           screen.
+// How:    The rules only apply to the sprite-list renderers (return addresses 01291D60, 01291E48, 01291EF4, 01291FEC,
+//         0127D46C, 0127D4A4), whose corner loop keeps s0 = 4..1 and s1 = the corner pointer (16 bytes per corner). At
+//         the first corner (s0 = 4) all four corners are read and the decision is kept in 000FDF00 for the other three.
+patch=1,EE,000FE158,word,3C080129
+patch=1,EE,000FE15C,word,35081D60
+patch=1,EE,000FE160,word,13E80017
+patch=1,EE,000FE164,word,00000000
+patch=1,EE,000FE168,word,3C080129
+patch=1,EE,000FE16C,word,35081E48
+patch=1,EE,000FE170,word,13E80013
+patch=1,EE,000FE174,word,00000000
+patch=1,EE,000FE178,word,3C080129
+patch=1,EE,000FE17C,word,35081EF4
+patch=1,EE,000FE180,word,13E8000F
+patch=1,EE,000FE184,word,00000000
+patch=1,EE,000FE188,word,3C080129
+patch=1,EE,000FE18C,word,35081FEC
+patch=1,EE,000FE190,word,13E8000B
+patch=1,EE,000FE194,word,00000000
+patch=1,EE,000FE198,word,3C080127
+patch=1,EE,000FE19C,word,3508D46C
+patch=1,EE,000FE1A0,word,13E80007
+patch=1,EE,000FE1A4,word,00000000
+patch=1,EE,000FE1A8,word,3C080127
+patch=1,EE,000FE1AC,word,3508D4A4
+patch=1,EE,000FE1B0,word,13E80003
+patch=1,EE,000FE1B4,word,00000000
+patch=1,EE,000FE1B8,word,1000008F
+patch=1,EE,000FE1BC,word,240C0000
+patch=1,EE,000FE1C0,word,24080004
+patch=1,EE,000FE1C4,word,16080088
+patch=1,EE,000FE1C8,word,00000000
+patch=1,EE,000FE1CC,word,8E2E0000
+patch=1,EE,000FE1D0,word,01C07825
+patch=1,EE,000FE1D4,word,8E380004
+patch=1,EE,000FE1D8,word,0300C825
+patch=1,EE,000FE1DC,word,26280010
+patch=1,EE,000FE1E0,word,24090003
+patch=1,EE,000FE1E4,word,8D0A0000
+patch=1,EE,000FE1E8,word,014E582A
+patch=1,EE,000FE1EC,word,014B700B
+patch=1,EE,000FE1F0,word,01EA582A
+patch=1,EE,000FE1F4,word,014B780B
+patch=1,EE,000FE1F8,word,8D0A0004
+patch=1,EE,000FE1FC,word,0158582A
+patch=1,EE,000FE200,word,014BC00B
+patch=1,EE,000FE204,word,032A582A
+patch=1,EE,000FE208,word,014BC80B
+patch=1,EE,000FE20C,word,2529FFFF
+patch=1,EE,000FE210,word,1520FFF4
+patch=1,EE,000FE214,word,25080010
+patch=1,EE,000FE218,word,01EE4023
+patch=1,EE,000FE21C,word,2D090D40
+patch=1,EE,000FE220,word,15200006
+patch=1,EE,000FE224,word,2D090D70
+patch=1,EE,000FE228,word,11200004
+patch=1,EE,000FE22C,word,03384023
+patch=1,EE,000FE230,word,2D0908C0
+patch=1,EE,000FE234,word,1120006A
+patch=1,EE,000FE238,word,00000000
+patch=1,EE,000FE23C,word,34086C01
+patch=1,EE,000FE240,word,01C8482A
+patch=1,EE,000FE244,word,340893F7
+patch=1,EE,000FE248,word,010F502A
+patch=1,EE,000FE24C,word,012A5824
+patch=1,EE,000FE250,word,15600063
+patch=1,EE,000FE254,word,012A5825
+patch=1,EE,000FE258,word,11600018
+patch=1,EE,000FE25C,word,03384023
+patch=1,EE,000FE260,word,34091BF8
+patch=1,EE,000FE264,word,0109402A
+patch=1,EE,000FE268,word,15000005
+patch=1,EE,000FE26C,word,01EE4023
+patch=1,EE,000FE270,word,340903F8
+patch=1,EE,000FE274,word,0109402A
+patch=1,EE,000FE278,word,11000059
+patch=1,EE,000FE27C,word,00000000
+patch=1,EE,000FE280,word,03384023
+patch=1,EE,000FE284,word,34090821
+patch=1,EE,000FE288,word,0109402A
+patch=1,EE,000FE28C,word,1100000B
+patch=1,EE,000FE290,word,01EE4023
+patch=1,EE,000FE294,word,340903F8
+patch=1,EE,000FE298,word,0109402A
+patch=1,EE,000FE29C,word,15000007
+patch=1,EE,000FE2A0,word,34087201
+patch=1,EE,000FE2A4,word,0308482A
+patch=1,EE,000FE2A8,word,1520004D
+patch=1,EE,000FE2AC,word,34088DF7
+patch=1,EE,000FE2B0,word,0119482A
+patch=1,EE,000FE2B4,word,1520004A
+patch=1,EE,000FE2B8,word,00000000
+
+// ---- 2.5 [HUD] Side radar of the vertical cameras moves out ----
+// Why:    The scoreboard and clock move toward the corners (next rule); the radar on the right side of the vertical
+//         cameras moves out with them, as in PES2 and WE6.
+// Change: The radar box and its dots move 56 px right.
+// How:    The radar box (x 497.5..605.5, y 161.5..287.5) is drawn first, then one sprite per dot. The box sets a flag
+//         (000FDF04); while it is set, sprites inside x 488..616 / y 152..299 move, and the first sprite outside clears
+//         it.
+patch=1,EE,000FE2BC,word,34088B00
+patch=1,EE,000FE2C0,word,01C8482A
+patch=1,EE,000FE2C4,word,1520001A
+patch=1,EE,000FE2C8,word,34088B30
+patch=1,EE,000FE2CC,word,01C8482A
+patch=1,EE,000FE2D0,word,11200017
+patch=1,EE,000FE2D4,word,340891C0
+patch=1,EE,000FE2D8,word,01E8482A
+patch=1,EE,000FE2DC,word,15200014
+patch=1,EE,000FE2E0,word,340891F0
+patch=1,EE,000FE2E4,word,01E8482A
+patch=1,EE,000FE2E8,word,11200011
+patch=1,EE,000FE2EC,word,34087C00
+patch=1,EE,000FE2F0,word,0308482A
+patch=1,EE,000FE2F4,word,1520000E
+patch=1,EE,000FE2F8,word,34087C30
+patch=1,EE,000FE2FC,word,0308482A
+patch=1,EE,000FE300,word,1120000B
+patch=1,EE,000FE304,word,340883E0
+patch=1,EE,000FE308,word,0328482A
+patch=1,EE,000FE30C,word,15200008
+patch=1,EE,000FE310,word,34088410
+patch=1,EE,000FE314,word,0328482A
+patch=1,EE,000FE318,word,11200005
+patch=1,EE,000FE31C,word,24080001
+patch=1,EE,000FE320,word,ADA8DF04
+patch=1,EE,000FE324,word,24080004
+patch=1,EE,000FE328,word,1000002F
+patch=1,EE,000FE32C,word,ADA8DF00
+patch=1,EE,000FE330,word,8DA8DF04
+patch=1,EE,000FE334,word,11000011
+patch=1,EE,000FE338,word,00000000
+patch=1,EE,000FE33C,word,34088A80
+patch=1,EE,000FE340,word,01C8482A
+patch=1,EE,000FE344,word,1520000C
+patch=1,EE,000FE348,word,34089280
+patch=1,EE,000FE34C,word,010F482A
+patch=1,EE,000FE350,word,15200009
+patch=1,EE,000FE354,word,34087B80
+patch=1,EE,000FE358,word,0308482A
+patch=1,EE,000FE35C,word,15200006
+patch=1,EE,000FE360,word,340884B0
+patch=1,EE,000FE364,word,0119482A
+patch=1,EE,000FE368,word,15200003
+patch=1,EE,000FE36C,word,24080004
+patch=1,EE,000FE370,word,1000001D
+patch=1,EE,000FE374,word,ADA8DF00
+patch=1,EE,000FE378,word,ADA0DF04
+
+// ---- 2.6 [HUD] Scoreboard and clock move toward the corners ----
+// Why:    Squeezed to 4:3, the scoreboard and clock would sit far from the corners of the 16:9 screen.
+// Change: The scoreboard (top left) moves 62 px left and the clock (top right) 52 px right, the same values as PES2.
+// How:    Sprites entirely inside y 24..48 and at least 12 px tall move: x <= 170 to the left, x >= 500 to the right.
+//         The 12 px minimum leaves thin 8 px frame pieces in place.
+patch=1,EE,000FE37C,word,34087380
+patch=1,EE,000FE380,word,0308482A
+patch=1,EE,000FE384,word,15200014
+patch=1,EE,000FE388,word,34087500
+patch=1,EE,000FE38C,word,0119482A
+patch=1,EE,000FE390,word,15200011
+patch=1,EE,000FE394,word,03384023
+patch=1,EE,000FE398,word,340900C0
+patch=1,EE,000FE39C,word,0109402A
+patch=1,EE,000FE3A0,word,1500000D
+patch=1,EE,000FE3A4,word,00000000
+patch=1,EE,000FE3A8,word,340876A0
+patch=1,EE,000FE3AC,word,010F482A
+patch=1,EE,000FE3B0,word,11200006
+patch=1,EE,000FE3B4,word,34088B40
+patch=1,EE,000FE3B8,word,01C8482A
+patch=1,EE,000FE3BC,word,15200006
+patch=1,EE,000FE3C0,word,24080003
+patch=1,EE,000FE3C4,word,10000008
+patch=1,EE,000FE3C8,word,ADA8DF00
+patch=1,EE,000FE3CC,word,24080002
+patch=1,EE,000FE3D0,word,10000005
+patch=1,EE,000FE3D4,word,ADA8DF00
+patch=1,EE,000FE3D8,word,10000003
+patch=1,EE,000FE3DC,word,ADA0DF00
+patch=1,EE,000FE3E0,word,24080001
+patch=1,EE,000FE3E4,word,ADA8DF00
+patch=1,EE,000FE3E8,word,8DACDF00
+patch=1,EE,000FE3EC,word,24090001
+patch=1,EE,000FE3F0,word,11890015
+patch=1,EE,000FE3F4,word,00000000
+
+// ---- 2.7 [UI+HUD] The squeeze and the HUD moves applied to each corner ----
+// How:    The corner x becomes (3x + 0x8000) / 4, then the scoreboard, clock or radar move is added (-992, +832 or +896
+//         in 12.4 units = -62, +52 or +56 px).
+patch=1,EE,000FE3F8,word,30C8FFFF
+patch=1,EE,000FE3FC,word,00084840
+patch=1,EE,000FE400,word,01284821
+patch=1,EE,000FE404,word,340A8000
+patch=1,EE,000FE408,word,012A4821
+patch=1,EE,000FE40C,word,00094882
+patch=1,EE,000FE410,word,01284823
+patch=1,EE,000FE414,word,00C9302D
+patch=1,EE,000FE418,word,24090002
+patch=1,EE,000FE41C,word,15890003
+patch=1,EE,000FE420,word,24090003
+patch=1,EE,000FE424,word,10000008
+patch=1,EE,000FE428,word,64C6FC20
+patch=1,EE,000FE42C,word,15890003
+patch=1,EE,000FE430,word,24090004
+patch=1,EE,000FE434,word,10000004
+patch=1,EE,000FE438,word,64C60340
+patch=1,EE,000FE43C,word,15890002
+patch=1,EE,000FE440,word,00000000
+patch=1,EE,000FE444,word,64C60380
+patch=1,EE,000FE448,word,08471458
+patch=1,EE,000FE44C,word,0006183C
+
+// ---- 2.8 [HUD] Player cursor stays over the player ----
+// Why:    The cursor above the controlled player is placed from the 3D projection, which is already 16:9 after the hor+
+//         fix; the 2D squeeze then moved it toward the screen centre, so it drifted off the player away from the
+//         centre.
+// Change: The cursor (arrow and number) stays over the player anywhere on the screen, and at the screen edges when the
+//         player is off screen.
+// How:    012CC928 places the 8 cursors (arrow = HUD sprite 47 + n, number = 55 + n) with their top-left x at sp+112 /
+//         sp+128 and sets them at 012CCD8C / 012CCD98. 012CCD88 calls 000FF100, which sets x = (x - 80) * 4/3 + w/6 (w
+//         = 24 for the arrow, 16 for the number), so the squeeze puts the sprite centre back on the projected point,
+//         then jumps to the original call.
+patch=1,EE,000FF100,word,3C0842A0
+patch=1,EE,000FF104,word,44880800
+patch=1,EE,000FF108,word,3C083FAA
+patch=1,EE,000FF10C,word,3508AAAB
+patch=1,EE,000FF110,word,44881000
+patch=1,EE,000FF114,word,C7A00070
+patch=1,EE,000FF118,word,46010001
+patch=1,EE,000FF11C,word,46020002
+patch=1,EE,000FF120,word,3C084080
+patch=1,EE,000FF124,word,44881800
+patch=1,EE,000FF128,word,46030000
+patch=1,EE,000FF12C,word,E7A00070
+patch=1,EE,000FF130,word,C7A00080
+patch=1,EE,000FF134,word,46010001
+patch=1,EE,000FF138,word,46020002
+patch=1,EE,000FF13C,word,3C08402A
+patch=1,EE,000FF140,word,3508AAAB
+patch=1,EE,000FF144,word,44881800
+patch=1,EE,000FF148,word,46030000
+patch=1,EE,000FF14C,word,E7A00080
+patch=1,EE,000FF150,word,2604002F
+patch=1,EE,000FF154,word,084B2CCC
+patch=1,EE,000FF158,word,27A50070
+patch=1,EE,012CCD88,word,0C03FC40 //2604002F (jal 000FF100)
+patch=1,EE,012CCD8C,word,00000000 //0C4B2CCC
+
+// ---- 2.9 [UI+HUD] Hooks that run the 2D code ----
+// How:    011C4938 jumps to 000FE000 and 011C5158 to 000FE0A4; the instruction at 011C515C moves into the delay slot of
+//         the jump back (011C515C becomes a nop).
+patch=1,EE,011C4938,word,0803F800 //8C820000 (j 000FE000)
+patch=1,EE,011C5158,word,0803F829 //8C820000 (j 000FE0A4)
+patch=1,EE,011C515C,word,00000000 //0006183C

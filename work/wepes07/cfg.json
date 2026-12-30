@@ -1,0 +1,62 @@
+{
+ "ref": "mem/SLES-54362/eeMemory.bin",
+ "tgt": "wepes07/elf.bin",
+ "title": "Winning Eleven: Pro Evolution Soccer 2007 [SLUS-21464] (U) CRC DE67BB91",
+ "files": [
+  [
+   "../PES6/PES6ES/SLES-54362_2D2AF931_widescreen.pnach",
+   "wepes07/out/ws.pnach"
+  ],
+  [
+   "../PES6/PES6ES/SLES-54362_2D2AF931_LOD.pnach",
+   "wepes07/out/lod.pnach"
+  ],
+  [
+   "../PES6/PES6ES/SLES-54362_2D2AF931_camera.pnach",
+   "wepes07/out/cam.pnach"
+  ],
+  [
+   "wepes07/pes6_android_no60.pnach",
+   "wepes07/out/android.pnach"
+  ]
+ ],
+ "heap": {
+  "00CCCE30": "00CD2730",
+  "00CCCE34": "00CD2734",
+  "00CA8990": "00CAE270",
+  "00C915A4": "00C96C84",
+  "002001D0": "002009E8",
+  "00200270": "00200A34",
+  "0020068C": "00200E04",
+  "00200798": "00201BF4",
+  "0020132C": "00201F38"
+ },
+ "keep": [
+  "001E4FB0"
+ ],
+ "extended": {
+  "E0028990": "E002E270",
+  "20CA89B0": "20CAE290",
+  "20CA89C0": "20CAE2A0"
+ },
+ "drop": [
+  "00201344"
+ ],
+ "wordfix": {
+  "001EFF3C": "3C0200CD",
+  "001EB4B4": "8C422730"
+ },
+ "textfix": [
+  [
+   "reads 8990",
+   "reads E270"
+  ],
+  [
+   "(1.6, set at runtime)",
+   "(2.0 at boot, set at runtime)"
+  ]
+ ],
+ "origof": {
+  "000FF7B4": "0017B028"
+ }
+}

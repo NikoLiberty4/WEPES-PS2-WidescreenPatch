@@ -1,0 +1,72 @@
+gametitle=Pro Evolution Soccer 2 [SLES-51114] (E) CRC 768D7B3C
+comment=16:9 widescreen: 3D hor+, 2D kept at 4:3 proportions, menu backgrounds and bars filling the 16:9 screen
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The 3D fills the 16:9 screen; menus, boot screens and backgrounds reach the screen edges; the HUD, text and icons keep their 4:3 proportions; the scoreboard, clock and vertical-camera radar move toward the corners.
+// Optional:     SLES-51114_768D7B3C_camera.pnach (Broadcasting camera) and SLES-51114_768D7B3C_60Hz.pnach (60 Hz).
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses 000C0000-000C001B and 000FDF00-000FFFFF are unused memory that holds the new code.
+// Tags:         [3D] 3D rendering, [UI] menus and boot screens, [HUD] in-match overlay, [UI+HUD] code shared by both, [Other] not a rendering change.
+//
+// CONTENTS
+
+// =====================================================================================================================
+// SECTION 1 - [3D] 3D RENDERING
+// =====================================================================================================================
+
+// ---- [3D] Hor+ widescreen projection ----
+// Change: The 3D (match, replays, menus) fills the 16:9 screen with a wider view instead of a stretched 4:3 picture.
+// How:    The view's x scale is multiplied by 0.75 before the projection is built (hook 0152B0B8, new code at 000C0000). From the PCSX2 database patch by Arapapa.
+gsaspectratio=16:9
+patch=1,EE,0152B0B8,word,08030000 //C6010068
+patch=1,EE,000C0000,word,3C013F40 //00000000
+patch=1,EE,000C0004,word,4481F000 //00000000
+patch=1,EE,000C0008,word,C6010068 //00000000
+patch=1,EE,000C000C,word,C602006C //00000000
+patch=1,EE,000C0010,word,461E0843 //00000000
+patch=1,EE,000C0014,word,E6010068 //00000000
+patch=1,EE,000C0018,word,0854AC30 //00000000
+
+// =====================================================================================================================
+// SECTION 2 - [UI/HUD] 2D RENDERING (menus, boot screens and the in-match HUD)
+// =====================================================================================================================
+
+// ---- [HUD] "1" player marker stays over the controlled player ----
+// Why:    The marker is placed from the player's projected position, which is already 16:9 (hor+ 3D); the 2D squeeze below would pull it toward the centre a second time.
+// Change: The marker stays over the controlled player.
+// How:    The marker code reads the projected x at 015CAEEC; the hook at 015CAEF0 (new code at 000FF140) unsqueezes it there, x = (x - 80) * 4/3, so the squeeze puts it back over the player. The stored projection (also used by the game's off-screen tests) is untouched.
+patch=1,EE,000FF140,word,3C013FAA //00000000
+patch=1,EE,000FF144,word,3421AAAB //00000000
+patch=1,EE,000FF148,word,44811000 //00000000
+patch=1,EE,000FF14C,word,46020842 //00000000
+patch=1,EE,000FF150,word,3C0142D5 //00000000
+patch=1,EE,000FF154,word,34215555 //00000000
+patch=1,EE,000FF158,word,44811000 //00000000
+patch=1,EE,000FF15C,word,46020841 //00000000
+patch=1,EE,000FF160,word,03E00008 //00000000
+patch=1,EE,000FF164,word,24030001 //00000000
+patch=1,EE,015CAEF0,word,0C03FC50 //24030001
+
+// ---- [Other] Clean-up for savestates made with an older test version ----
+// Why:    An older test version of this patch changed the VU1 2D microprogram copy, the view template writer and code at 000FF800.
+// Change: None on a normal boot. Savestates made with that version run the original 2D code again.
+// How:    The original words are written back at those addresses.
+patch=1,EE,01754F18,word,019D03F9
+patch=1,EE,01754F44,word,000002FF
+patch=1,EE,01754F4C,word,000002FF
+patch=1,EE,01754F74,word,019D4228
+patch=1,EE,01754F7C,word,019D4A68
+patch=1,EE,01754F84,word,019D52A8
+patch=1,EE,015594E8,word,44820800
+patch=1,EE,015594EC,word,00000000
+patch=1,EE,01559508,word,E561C670
+patch=1,EE,01559538,word,E4E10004
+patch=1,EE,01559548,word,ACE00008
+patch=1,EE,000FF800,word,00000000
+patch=1,EE,000FF804,word,00000000
+patch=1,EE,000FF808,word,00000000
+patch=1,EE,000FF80C,word,00000000
+patch=1,EE,000FF810,word,00000000
+patch=1,EE,000FF814,word,00000000
+patch=1,EE,000FF818,word,00000000

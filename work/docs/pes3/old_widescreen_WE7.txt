@@ -1,0 +1,65 @@
+gametitle=World Soccer Winning Eleven 7 [SLPM-62356] (J) CRC A5658C76
+comment=16:9 widescreen: the 3D fills the screen, menus and backgrounds reach the edges, and the HUD, text and icons keep their 4:3 proportions
+
+//
+// How this file is organised:
+//   [3D]     Section 1 - 3D rendering: the hor+ 16:9 projection. It widens every 3D scene (match, replays, the 3D
+//            player models in menus). It does not touch any 2D sprite.
+//   [UI/HUD] Section 2 - 2D rendering: everything else. The game draws its 2D sprites for a 4:3 screen, so after the
+//            3D is widened they would be stretched; section 2 squeezes them back to 4:3 proportions and then makes
+//            exceptions (menu backgrounds that should fill 16:9, HUD elements that move to the corners, clip
+//            rectangles). Nothing in section 2 changes the 3D projection.
+// The other 3D fixes are separate files: _camera.pnach (TV camera zoom-out) and _LOD.pnach.
+
+// =====================================================================================================================
+// SECTION 1 - [3D] 3D RENDERING
+// =====================================================================================================================
+
+// [3D] 3D widescreen (hor+), from the PCSX2 database patch by El_Patas
+gsaspectratio=16:9
+@@ P 1-4 @@
+
+// =====================================================================================================================
+// SECTION 2 - [UI/HUD] 2D RENDERING (menus, boot screens and the in-match HUD)
+// =====================================================================================================================
+
+// ---- [UI+HUD] HUD fix: the 2D sprite vertex converters squeeze X by 3/4 around the screen centre ----
+// The game converts one vertex per call through a function pointer (gp-0x6B60) to one of two converters (bilinear at
+// 01176990, point-sampled at 011769D0). Both now jump to new code at 000FE000 that squeezes x (x' = 0.75x around the
+// GS centre) and applies per-sprite rules. The calls come 4 in a row from one sprite's vertex array, so the rules are
+// decided at a sprite's first vertex from all 4 corners and kept for the other 3 (state block at 000FDF00).
+// This game's main menu passes some x (and y) values with bit 16 set; the GS only uses the low 16 bits, so the new
+// code masks every x/y it reads to 16 bits (without it the squeeze and the off-frame rule threw the menu off screen).
+// [HUD] During a match the scoreboard (flags, score, half and clock at the top right: HUD depth 0x440..0x4BF, all
+// corners above -150 px and right of +100 px; menus use other depths) is moved 52 px right and 10 px down, closer to
+// the corner of the 16:9 screen, as in PES4.
+@@ P 5-339 @@
+
+// Scissor fix: list panels (team selection etc.) set a GS SCISSOR clip rect in unsqueezed pixels, so squeezed
+// sprites near the panel's inner edge (e.g. position badges) were clipped away. The clip-node emitter's
+// "ld a2,0x30(s1)" at 0116F3CC now calls a routine in free RAM at 000FF800 that loads the scissor and applies the
+// same squeeze to x0/x1 (x' = 0.75*x + 64 around pixel 256). Full-width scissors (0..511) are left untouched.
+@@ P 340-363 @@
+
+// Edit mode player close-up: the 3D model is drawn inside a clip box (GS SCISSOR) set in unsqueezed pixels, so the
+// right side of the squeezed player was cut off. Its scissor emit loads the box with "ld a2,0x108(s0)" at 01264F68;
+// that now calls a copy of the scissor routine at 000FF780 (same squeeze as the menu panels above, as in PES4).
+@@ P 364-387 @@
+// Marker helper refinement: the match HUD layer (01963060) holds both the 3D-anchored player marker and the
+// bottom nameplates/radar. Applying pos.x *= 4/3 to every sprite in it kept the nameplate panels and position
+// labels at their 4:3 edge positions while the player names (another layer) were squeezed, so they came apart.
+// The recompute hook now jumps to 000FF880 instead, which applies the 4/3 only to HUD-layer sprites drawn with the
+// marker arrow's texture (008E7C00, in the static HUD texture area). It first took every sprite whose texture differed
+// from the layer's first sprite, but that also widened the goal score banner (flags, digits and team names have their
+// own textures and x positions from the screen's left edge), which scattered its pieces and dropped the away score.
+@@ P 388-403 @@
+// The recompute hook (its delay slot loads the HUD layer pointer's high half, 01960000):
+@@ P 404-405 @@
+
+// [HUD] Side radar (vertical cameras): the match code keeps a radar layout table at 01952F40 (x, y, width, height for the
+// bottom, top, right and left radar). The side radar sits at x 144 (right) or -239 (left), inside the scoreboard once the
+// 2D is squeezed. Both are moved 44 px outward (52 px like the scoreboard, less 8 px), so the radar's outer edge lines up
+// with the scoreboard crests: x 202.67 / -297.67 (44 px / 0.75, because the 2D is squeezed afterwards). The box is built
+// from the table when the radar is set up, and the dots every frame. The table is only in memory during a match, so the
+// two writes only happen when the radar code is loaded (16-bit check: the instruction at 017412FC reads 2F40).
+@@ P 406-408 @@

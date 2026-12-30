@@ -1,0 +1,31 @@
+gametitle=World Soccer Winning Eleven 8 International [SLUS-21117] (U) CRC 8B645E10
+comment=Max level of detail: 3D models (players) always use their most detailed version
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: Players always use their most detailed model, at any camera distance.
+// Type:         [3D] player model detail only; no effect on menus or the HUD.
+// Use with:     the widescreen pnach (works without it too).
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; no new
+//               code is added.
+//
+// CONTENTS
+//   1 [3D] Players always use their most detailed model
+
+[Max level of detail]
+author=NikoLiberty4
+description=3D models (players) always use their most detailed version, at any camera distance
+
+// ---- 1 [3D] Players always use their most detailed model ----
+// Why:    The game switches players to simpler models as the camera moves away, using a table of distances.
+// Change: Players keep their full-detail model at any camera distance.
+// How:    Every distance in the table is set to 1000, and the game code that rewrites the table each frame is turned
+//         off.
+patch=1,EE,002D80F4,word,447A0000 //3E70A3D7 (0.235)
+patch=1,EE,002D80F8,word,447A0000 //3F800000 (1.0)
+patch=1,EE,002D80FC,word,447A0000 //3FAA9FBE (1.333)
+patch=1,EE,002D8100,word,447A0000 //3FD9999A (1.7, set at runtime)
+patch=1,EE,00267D8C,word,00000000 //AC238100 (store to the LOD table)
+patch=1,EE,00267D9C,word,00000000 //AC238100 (store to the LOD table)

@@ -1,0 +1,31 @@
+gametitle=Pro Evolution Soccer 5 [SLES-53544] (E) CRC 83D55674
+comment=Max level of detail: 3D models (players) always use their most detailed version, and the Normal and Wide cameras show the crowd; the pitch always uses its full-size texture
+
+// [3D] Everything in this file is a 3D rendering fix (player model, crowd and pitch detail); it has no effect on
+// menus or the HUD.
+
+[Max level of detail]
+author=NikoLiberty4
+description=3D models (players) always use their most detailed version, at any camera distance; the Normal and Wide cameras show the crowd instead of empty seats; the pitch always uses its full-size grass texture
+
+// The game switches players to simpler models as the camera moves away, using a table of distances.
+// Every distance is set to 1000 so the full-detail model is always used, and the game code that
+// rewrites the table each frame is turned off.
+@@ P 1-10 @@
+
+// Crowd: the Normal camera with Medium or Long zoom ("Intermedia"/"Larga" in Spanish) and the Wide camera ("Amplia")
+// hide the crowd on the four stands, so the seats look empty during play. Broadcasting, Normal with Close zoom and
+// the replays keep the crowd. These cameras now keep the crowd visible (stand model part 2 is set visible instead
+// of hidden), so the stands look the same as with Broadcasting.
+// Normal camera, Medium and Long zoom:
+@@ P 11-11 @@
+// Wide camera:
+@@ P 12-12 @@
+
+// Pitch: the pitch is drawn in patches, and the game can pick a texture detail level for each one: farther patches are
+// drawn with a fixed smaller version of the grass texture (mip level 1 or 2, TEX1 LCM = 1, K = 1.0 or 2.0) even when
+// the camera shows them large, so the grass looks blurred (turning mipmapping off in the emulator hides this). The
+// material setup at 001439D8 ORs these bits into TEX1; a routine at 000FF300 now turns any fixed level into level 0,
+// so every patch uses the full-size texture. Patches that use the GS's own distance-based level are left as they are.
+// (Same code as PES6; in the tested PES5-family matches every patch already used the distance-based level.)
+@@ P 13-21 @@

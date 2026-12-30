@@ -1,0 +1,28 @@
+gametitle=X
+comment=60 Hz: the game runs in its NTSC 640x448 display mode instead of PAL 640x512
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The game runs at 60 Hz in its NTSC 640x448 display mode instead of 50 Hz PAL 640x512. Game speed is unchanged (checked in game).
+// Type:         [Other] video mode; not a rendering fix.
+// Use with:     the widescreen pnach (SLES-51114_768D7B3C_widescreen.pnach), which scales the PAL 2D layout to the 448 lines by itself.
+// Note:         Needs a cold boot: savestates made at 50 Hz stay at 50 Hz.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses 000FF100-000FF117 are unused memory that holds the new code.
+//
+// CONTENTS
+
+[60 Hz]
+author=NikoLiberty4
+description=Runs the game at 60 Hz (NTSC 640x448) instead of 50 Hz PAL. Needs a cold boot: savestates made at 50 Hz stay at 50 Hz. The widescreen patch scales the PAL 2D layout to the 448 lines by itself.
+
+// ---- [Other] NTSC 640x448 display mode ----
+// Change: The game boots in the 640x448 60 Hz mode that WE6 uses.
+// How:    The boot code (0156CEE0) picks the display mode from the 88-entry table at 0179BA80 (0-43 PAL 256/512 lines, 44-87 NTSC 224/448): PAL asks for 38 (640x512), now 82 (640x448) as in WE6 (0156CF28). The screen height kept at 018C9E80 becomes 448 instead of 512 (0156CEC0). The game recomputes the 2D view offset, the 3D view and the GS display by itself.
+@@ P 1-2 @@
+
+// ---- [HUD] "1" player marker stays on the player at 60 Hz ----
+// Why:    The widescreen patch scales every 2D vertex's y by screen height / 512 so the PAL layout fits 448 lines. The player markers are placed from each player's projected screen position, which the projection already works out in real 448-line pixels, so they would be scaled twice and float above the player.
+// Change: The "1" marker stays on the player.
+// How:    The projection (0156E7E0) stores the player's y (player +672; x is +668) as y * 512/448 (8/7) instead (hook 0156E860, new code at 000FF100), so after the 2D scale the marker is on the player. The game's own tests on that y (0156E868, off-screen at 0156F384) still use the unscaled value.
+@@ P 3-9 @@

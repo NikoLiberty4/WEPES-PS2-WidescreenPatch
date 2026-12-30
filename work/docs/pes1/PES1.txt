@@ -1,0 +1,37 @@
+gametitle=X
+comment=16:9 widescreen with an unstretched HUD (2D kept at 4:3 proportions, centred, empty space at the sides)
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The 3D fills the 16:9 screen; all 2D (menus, text, HUD) keeps its 4:3 proportions, centred, with empty space at the sides.
+// Limitation:   The "1" player marker follows the 3D player but is squeezed toward the centre too, so it drifts off the player near the sides of the screen.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses 01092B50-01092B6B and 000FF800-000FF81B are unused memory that holds the new code.
+// Tags:         [3D] 3D rendering, [UI+HUD] menus and in-match overlay.
+//
+// CONTENTS
+
+// =====================================================================================================================
+// SECTION 1 - [3D] 3D RENDERING
+// =====================================================================================================================
+
+// ---- [3D] Hor+ widescreen projection ----
+// Change: The 3D (match, replays, menus) fills the 16:9 screen with a wider view instead of a stretched 4:3 picture.
+// How:    The view's x scale is multiplied by 0.75 before the projection is built (hook 00EDE2C8, new code at 01092B50). From the PCSX2 database patch by Arapapa (SLES-50462_0C4D62D7; the same code at these addresses).
+gsaspectratio=16:9
+@@ P 1-8 @@
+
+// =====================================================================================================================
+// SECTION 2 - [UI+HUD] 2D RENDERING (menus and the in-match HUD)
+// =====================================================================================================================
+
+// ---- [UI+HUD] 2D squeeze in the VU1 2D microprogram ----
+// Why:    After the hor+ 3D the game still lays out its 2D for a 4:3 screen, so on a 16:9 screen it would look stretched.
+// Change: All 2D is squeezed to 3/4 width around the screen centre, so it keeps its 4:3 proportions.
+// How:    PES1 draws all 2D through one VU1 microprogram (uploaded from EE 01054460 with every 2D packet) that adds the screen offset in VU1 qword 1017 to each float vertex. The microprogram now loads that qword whole, sets ACC = (offx + 80, offy) once per loop and turns its three "add.xy" into "madd.xy", so x' = 0.75x + 80 + offx (squeezed around pixel 320 of the 640 px frame) and y is unchanged.
+@@ P 9-14 @@
+
+// ---- [UI+HUD] 2D offset template holds the squeeze factor ----
+// Change: Needed by the previous change: it supplies the 0.75 factor and the 80 px shift.
+// How:    The routine that writes the template for VU1 qword 1017 (00F0E6D0-00F0E730) now writes (0.75, 1.0, offx + 80, offy) instead of the plain offset, through new code at 000FF800.
+@@ P 15-26 @@

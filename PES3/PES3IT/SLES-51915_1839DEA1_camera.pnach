@@ -1,0 +1,63 @@
+gametitle=Pro Evolution Soccer 3 [SLES-51915] (I) CRC 1839DEA1
+comment=Broadcasting camera: the TV1, TV2 and TV3 cameras zoom out 40% from a camera 5% higher and 10% closer, with TV1 aimed slightly lower, so they frame the play like the Broadcasting camera of PES4 and later; the other cameras are unchanged
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The TV1, TV2 and TV3 cameras zoom out 40% from a camera 5% higher and 10% closer, with TV1 aimed slightly lower, so they frame
+//               the play like the Broadcasting camera of PES4 and later; the other cameras are unchanged.
+// Type:         [3D] camera only; no effect on menus or the HUD.
+// Use with:     the widescreen pnach.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXX show the original value at that address.
+//
+// CONTENTS
+//   1 [3D] TV cameras zoomed out 40%, 5% higher and 10% closer, TV1 aimed lower
+
+[Broadcasting camera]
+author=NikoLiberty4
+description=The TV1, TV2 and TV3 cameras zoom out 40% from a camera 5% higher and 10% closer, with TV1 aimed slightly lower, so they frame the play like the Broadcasting camera of PES4 and later; the other cameras are unchanged
+
+// ---- 1 [3D] TV cameras zoomed out 40%, 5% higher and 10% closer, TV1 aimed lower ----
+// Why:    The PES3 TV cameras look at the play from further away and at a flatter angle than the Broadcasting camera of
+//         PES4 and later, and on the 16:9 screen they show too little of the pitch.
+// Change: TV1, TV2 and TV3 show a 40% wider view from a camera 5% higher and 10% closer, and TV1 aims slightly
+//         lower: at kick-off the centre circle has the same size, shape and place on screen as in PES4, PES5 and PES6
+//         with their camera patch (the same gap above the radar). The Close, Normal, Far, Wide, Zoom and Vertical
+//         cameras are unchanged.
+// How:    Camera types (byte at 01306C5A): 0-2 Close, Normal and Far, 3 Wide, 4 TV1, 5 TV2, 6 TV3, 7 Zoom, 8-10
+//         Vertical. Each camera type has an entry in the camera settings table (18 bytes per type, at 01268D20); the
+//         TV1 entry (type 4) holds the aim height -288, now -128 (the PES4 value), the camera height -5248, now -5510,
+//         and its distance 17152, now 15437. TV2 and TV3 share their own camera position: height -3584 -> -3763,
+//         distance 16640 -> 14976. Zoom: the live-play focal length (lui v0,0x44E1 = 1800.0) is loaded by a call to a
+//         small routine at 000FF200 that returns 1285.71 (1800/1.4) for TV1 and 1800 for the other types; TV2 and TV3
+//         load their own 1760, now 1256 (1760/1.4), at five places; the pre-kickoff zoom target uses the same values.
+patch=1,EE,01268D6A,short,FF80 //FEE0 (aim -288 -> -128)
+patch=1,EE,01268D6E,short,EA7A //EB80 (-5248 -> -5510)
+patch=1,EE,01268D70,short,3C4D //4300 (17152 -> 15437)
+patch=1,EE,01269842,short,F14D //F200 (-3584 -> -3763)
+patch=1,EE,01269844,short,3A80 //4100 (16640 -> 14976)
+patch=1,EE,01109F80,word,0C03FC80 //3C0244E1 (lui v0,0x44E1 -> jal 000FF200)
+patch=1,EE,01109F84,word,00000000 //44826000 (mtc1 v0,f12, now done by the routine)
+patch=1,EE,000FF200,word,3C0244E1 //00000000 (v0 = 1800.0)
+patch=1,EE,000FF204,word,3C030130 //00000000 (camera type)
+patch=1,EE,000FF208,word,90636C5A //00000000
+patch=1,EE,000FF20C,word,2463FFFC //00000000 (addiu v1,v1,-4: TV1?)
+patch=1,EE,000FF210,word,14600003 //00000000 (bne v1,zero,000FF220: no, keep 1800)
+patch=1,EE,000FF214,word,00000000 //00000000
+patch=1,EE,000FF218,word,3C0244A0 //00000000 (v0 = 1285.71 = 1800/1.4)
+patch=1,EE,000FF21C,word,3442B6DB //00000000
+patch=1,EE,000FF220,word,03E00008 //00000000
+patch=1,EE,000FF224,word,44826000 //00000000 (mtc1 v0,f12)
+patch=1,EE,0110B558,word,3C02449D //3C0244DC (TV2/TV3 1760 -> 1256)
+patch=1,EE,0110B984,word,3C02449D //3C0244DC (TV2/TV3 1760 -> 1256)
+patch=1,EE,0110BAB8,word,3C02449D //3C0244DC (TV2/TV3 1760 -> 1256)
+patch=1,EE,0110C4EC,word,3C02449D //3C0244DC (TV2/TV3 1760 -> 1256)
+patch=1,EE,0110C5B0,word,3C02449D //3C0244DC (TV2/TV3 1760 -> 1256)
+patch=1,EE,011085E8,word,10830007 //10830005 (pre-kickoff zoom target, TV2: branch to the store)
+patch=1,EE,011085EC,word,3C03449D //3C0344DC (TV2: 1760 -> 1256)
+patch=1,EE,011085F4,word,10830004 //14830004 (TV3: bne -> beq to the store)
+patch=1,EE,011085F8,word,3C03449D //3C0344E1 (TV3: 1256)
+patch=1,EE,011085FC,word,0C03FC80 //3C0344DC (other types: jal 000FF200, same focal as live play)
+patch=1,EE,01108600,word,00000000 //10000002
+patch=1,EE,01108604,word,00401821 //AF839468 (move v1,v0)

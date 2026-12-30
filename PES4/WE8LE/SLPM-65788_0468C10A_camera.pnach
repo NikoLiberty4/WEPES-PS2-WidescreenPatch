@@ -1,0 +1,126 @@
+gametitle=Winning Eleven 8 Liveware Evolution [SLPM-65788] (J) CRC 0468C10A
+comment=Broadcasting camera: the Broadcasting, Broadcasting 2 and Broadcasting 3 camera types zoom out 35% from a 25% higher camera, Close, Normal, Far and Wide zoom out 5%, and the stadium stays complete around the wider view
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The Broadcasting, Broadcasting 2 and Broadcasting 3 cameras zoom out 35% from a 25% higher camera;
+//               Close, Normal, Far and Wide zoom out 5%; stadium sections at the sides of the wider view stay visible,
+//               except the roof and the main stand behind the camera.
+// Type:         [3D] camera and stadium visibility only; no effect on menus or the HUD.
+// Use with:     the widescreen pnach.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; the
+//               routines at 000FF100, 000FF140 and 000FF200 are new code placed in unused memory.
+//
+// CONTENTS
+//   1 [3D] Broadcasting zooms out 35%; Close, Normal, Far and Wide 5%
+//   2 [3D] Broadcasting 2 and 3 zoom out 35%
+//   3 [3D] Kick-off intro ends at the new zoom
+//   4 [3D] Broadcasting cameras 25% higher
+//   5 [3D] Stadium sections stay visible in the wider view
+
+[Broadcasting camera]
+author=NikoLiberty4
+description=The Broadcasting, Broadcasting 2 and Broadcasting 3 camera types zoom out 35% from a 25% higher camera; Close, Normal, Far and Wide zoom out 5%; stadium sections stay visible except the roof and the main stand
+
+// ---- 1 [3D] Broadcasting zooms out 35%; Close, Normal, Far and Wide 5% ----
+// Why:    On the wider 16:9 screen the cameras still frame the play as tightly as on 4:3; zooming out shows more of the
+//         pitch around the ball.
+// Change: Wider views:
+//         - Broadcasting (camera type 5): 35% wider;
+//         - Close, Normal, Far and Wide (types 0-3): 5% wider.
+// How:    The camera code passes focal length 1430 to the projection setup. A routine at 000FF200 passes 1059.3 instead
+//         (1430 / 1.35) when the camera type at 0053AC43 is 5, and 1361.9 (1430 / 1.05) for types 0-3, which go through
+//         the same code.
+patch=1,EE,001F78B0,word,0C03FC80 //3C0244B2 (lui v0,0x44B2 -> jal 000FF200)
+patch=1,EE,001F78B4,word,00000000 //3442C000
+patch=1,EE,000FF200,word,3C0244B2 //00000000 (v0 = 1430.0)
+patch=1,EE,000FF204,word,3442C000 //00000000
+patch=1,EE,000FF208,word,3C030054 //00000000 (camera type)
+patch=1,EE,000FF20C,word,9063AC43 //00000000
+patch=1,EE,000FF210,word,2C610004 //00000000 (sltiu at,v1,4: Close, Normal, Far or Wide?)
+patch=1,EE,000FF214,word,10200003 //00000000
+patch=1,EE,000FF218,word,2463FFFB //00000000
+patch=1,EE,000FF21C,word,3C0244AA //00000000 (v0 = 1361.9)
+patch=1,EE,000FF220,word,34423CF4 //00000000
+patch=1,EE,000FF224,word,14600003 //00000000 (Broadcasting?)
+patch=1,EE,000FF228,word,00000000 //00000000
+patch=1,EE,000FF22C,word,3C024484 //00000000 (v0 = 1059.26)
+patch=1,EE,000FF230,word,3442684C //00000000
+patch=1,EE,000FF234,word,03E00008 //00000000
+patch=1,EE,000FF238,word,00000000 //00000000
+
+// ---- 2 [3D] Broadcasting 2 and 3 zoom out 35% ----
+// Change: Broadcasting 2 and 3 (camera types 6 and 7) are 35% wider.
+// How:    They have their own camera code: focal length 1960 -> 1448 at every site.
+patch=1,EE,001F9948,word,3C0244B5 //3C0244F5
+patch=1,EE,001F9D58,word,3C0244B5 //3C0244F5
+patch=1,EE,001F9E88,word,3C0244B5 //3C0244F5
+patch=1,EE,001FA9B4,word,3C0244B5 //3C0244F5
+patch=1,EE,001FAA90,word,3C0244B5 //3C0244F5
+
+// ---- 3 [3D] Kick-off intro ends at the new zoom ----
+// Why:    The kick-off intro animates the zoom from 8800 down to a stored target (1960 for Broadcasting 2 and 3, 1430
+//         for the others); with only live play patched, the view jumped when play started.
+// Change: The intro ends at the patched zoom, so there is no jump at kick-off.
+// How:    The target is set at 001FF448 to 001FF460: Broadcasting 2 and 3 get 1448 (lui 44B5); the other types call the
+//         routine at 000FF200 and store its result (sw v0 instead of v1).
+patch=1,EE,001FF448,word,3C0344B5 //3C0344F5 (pre-kickoff zoom target, Broadcasting 2/3: 1960 -> 1448)
+patch=1,EE,001FF458,word,0C03FC80 //3C0344B2 (pre-kickoff zoom target, other types: lui v1,0x44B2 -> jal 000FF200, same focal as live play)
+patch=1,EE,001FF45C,word,00000000 //3463C000
+patch=1,EE,001FF460,word,AF828E60 //AF838E60 (sw v0 instead of v1)
+
+// ---- 4 [3D] Broadcasting cameras 25% higher ----
+// Why:    A wider view from the same height looks flatter, so the camera is raised too.
+// Change: Broadcasting, Broadcasting 2 and Broadcasting 3 are 25% higher.
+// How:    Each camera type has an entry in the camera settings table; the Broadcasting entry (type 5) holds the camera
+//         height -3835, now -4794. Broadcasting 2 and 3 (types 6 and 7) have their own height, -3584 -> -4480.
+patch=1,EE,003254A0,short,ED46 //F105 (-3835 -> -4794)
+patch=1,EE,0032C452,short,EE80 //F200 (-3584 -> -4480)
+
+// ---- 5 [3D] Stadium sections stay visible in the wider view ----
+// Why:    During a match the camera code hides stadium sections that are outside its view, which left holes in the
+//         wider view (missing stands at the sides).
+// Change: Every stadium section stays visible except the roof (object 11), which the gameplay cameras hide so it does
+//         not block the view, and the main stand behind the camera (objects 13 and 15-17), which would otherwise cover
+//         part of the screen (e.g. a dark block at the bottom, or its roof over the whole view).
+// How:    Sections are hidden one at a time (setter at 0017DA60) and in ranges (loop at 0017DA20); both now go through
+//         new code at 000FF100 and 000FF140 that keeps the other sections visible.
+patch=1,EE,0017DA60,word,0803FC40 //3C01004B (j 000FF100)
+patch=1,EE,0017DA64,word,00000000 //00041840
+patch=1,EE,0017DA3C,word,0803FC50 //00641821 (j 000FF140)
+patch=1,EE,0017DA40,word,00641821 //A0660051
+patch=1,EE,000FF100,word,3C0E0003 //00000000 (single-object setter: t6 = objects the game may still hide: 11 roof, 13 and 15-17 main stand)
+patch=1,EE,000FF104,word,35CEA800 //00000000
+patch=1,EE,000FF108,word,008E7006 //00000000 (srlv t6,t6,a0)
+patch=1,EE,000FF10C,word,31CE0001 //00000000
+patch=1,EE,000FF110,word,2DCE0001 //00000000
+patch=1,EE,000FF114,word,00AE2825 //00000000 (other objects: always visible)
+patch=1,EE,000FF118,word,3C01004B //00000000
+patch=1,EE,000FF11C,word,0805F69A //00000000 (j 0017DA68)
+patch=1,EE,000FF120,word,00041840 //00000000
+patch=1,EE,000FF140,word,3C0E0003 //00000000 (range setter loop: same mask)
+patch=1,EE,000FF144,word,35CEA800 //00000000
+patch=1,EE,000FF148,word,00047942 //00000000 (object index = a0 / 96)
+patch=1,EE,000FF14C,word,000FC1C0 //00000000
+patch=1,EE,000FF150,word,000FC940 //00000000
+patch=1,EE,000FF154,word,0319C021 //00000000
+patch=1,EE,000FF158,word,000FC8C0 //00000000
+patch=1,EE,000FF15C,word,0319C021 //00000000
+patch=1,EE,000FF160,word,000FC840 //00000000
+patch=1,EE,000FF164,word,0319C021 //00000000
+patch=1,EE,000FF168,word,030FC021 //00000000
+patch=1,EE,000FF16C,word,0018C242 //00000000
+patch=1,EE,000FF170,word,030E7006 //00000000 (srlv t6,t6,t8)
+patch=1,EE,000FF174,word,31CE0001 //00000000
+patch=1,EE,000FF178,word,2DCE0001 //00000000
+patch=1,EE,000FF17C,word,01C67025 //00000000
+patch=1,EE,000FF180,word,A06E0051 //00000000 (store the visible flag)
+patch=1,EE,000FF184,word,24840060 //00000000
+patch=1,EE,000FF188,word,14A00003 //00000000
+patch=1,EE,000FF18C,word,00000000 //00000000
+patch=1,EE,000FF190,word,03E00008 //00000000
+patch=1,EE,000FF194,word,00000000 //00000000
+patch=1,EE,000FF198,word,0805F68C //00000000 (j 0017DA30)
+patch=1,EE,000FF19C,word,00000000 //00000000

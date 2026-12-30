@@ -1,0 +1,39 @@
+gametitle=X
+comment=X
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The TV1, TV2 and TV3 cameras zoom out 35% from a 15% higher camera; Close, Normal, Far and Wide keep their original zoom.
+// Type:         [3D] camera only; no effect on menus or the HUD.
+// Use with:     the widescreen pnach.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and How (technical details). Lines ending in //XXXXXXXX show the original value at that address; the routine at 000FF200 is new code placed in unused memory.
+//
+// CONTENTS
+
+[Broadcasting camera]
+author=NikoLiberty4
+description=X
+
+// ---- [3D] TV1 zooms out 35% ----
+// Why:    On the wider 16:9 screen the cameras still frame the play as tightly as on 4:3; zooming out shows more of the pitch around the ball.
+// Change: TV1 (camera type 4) is 35% wider. Close, Normal, Far, Wide and Zoom keep their view: the PES3 cameras are already slightly wider than in PES4 and later.
+// How:    Camera types (byte at 01306D5A): 0-2 Close, Normal and Far, 3 Wide, 4 TV1, 5 TV2, 6 TV3, 7 Zoom, 8-10 Vertical. Types 0-4 and 7 share one case of the camera code, which passes focal length 1800 to the projection setup; a routine at 000FF200 passes 1333.3 instead (1800 / 1.35) for TV1.
+@@ P 1-12 @@
+
+// ---- [3D] TV2 and TV3 zoom out 35% ----
+// Change: TV2 and TV3 (camera types 5 and 6) are 35% wider.
+// How:    They have their own camera code: focal length 1760 -> 1304 at every site.
+@@ P 13-17 @@
+
+// ---- [3D] Kick-off intro ends at the new zoom ----
+// Why:    The kick-off intro animates the zoom down to a stored target (1760 for TV2 and TV3, 1800 for the others); with only live play patched, the view jumped when play started.
+// Change: The intro ends at the patched zoom, so there is no jump at kick-off.
+// How:    The target is set at 011085E8 to 01108604: TV2 and TV3 get 1304; the other types call the routine at 000FF200 and store its result.
+@@ P 18-24 @@
+
+// ---- [3D] TV cameras 15% higher ----
+// Why:    A wider view from the same height looks flatter, so the camera is raised too.
+// Change: TV1, TV2 and TV3 are 15% higher.
+// How:    Each camera type has an entry in the camera settings table (18 bytes per type, at 01268D20); the TV1 entry (type 4) holds the camera height -5248, now -6035. TV2 and TV3 have their own height, -3584 -> -4122.
+@@ P 25-26 @@

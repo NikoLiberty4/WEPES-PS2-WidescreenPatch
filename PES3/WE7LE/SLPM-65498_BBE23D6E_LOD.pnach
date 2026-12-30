@@ -1,0 +1,29 @@
+gametitle=World Soccer Winning Eleven 7 International [SLPM-65498] (J) CRC BBE23D6E
+comment=Max level of detail: 3D models (players) always use their most detailed version
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: Players always use their most detailed model, at any camera distance.
+// Type:         [3D] player model detail only; no effect on menus or the HUD.
+// Use with:     the widescreen pnach (works without it too).
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; no new
+//               code is added.
+//
+// CONTENTS
+//   1 [3D] Players always use their most detailed model
+
+[Max level of detail]
+author=NikoLiberty4
+description=3D models (players) always use their most detailed version, at any camera distance
+
+// ---- 1 [3D] Players always use their most detailed model ----
+// Why:    The game switches players to simpler models as the camera moves away, using a table of distances (0.056,
+//         0.667, 1.0, 1.333, 1.98).
+// Change: Players keep their full-detail model at any camera distance.
+// How:    Every distance after the first is set to 1000.
+patch=1,EE,01264D44,word,447A0000 //3F2AC083 (0.667)
+patch=1,EE,01264D48,word,447A0000 //3F800000 (1.0)
+patch=1,EE,01264D4C,word,447A0000 //3FAA9FBE (1.333)
+patch=1,EE,01264D50,word,447A0000 //3FFD70A4 (1.98)

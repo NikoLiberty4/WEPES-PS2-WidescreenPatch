@@ -1,0 +1,26 @@
+{
+ "ref": "pes1en/ref.bin",
+ "tgt": "pes1en/elf.bin",
+ "title": "Pro Evolution Soccer [SLES-50412] (E) CRC 7220EA06",
+ "files": [
+  [
+   "../PES1/PES1IT/SLES-50462_2685910B_widescreen.pnach",
+   "pes1en/out/SLES-50412_7220EA06_widescreen.pnach"
+  ],
+  [
+   "../PES1/PES1IT/SLES-50462_2685910B_camera.pnach",
+   "pes1en/out/SLES-50412_7220EA06_camera.pnach"
+  ],
+  [
+   "../PES1/PES1IT/SLES-50462_2685910B_60Hz.pnach",
+   "pes1en/out/SLES-50412_7220EA06_60Hz.pnach"
+  ]
+ ],
+ "heap": {
+  "0109D370": "0109D5F0",
+  "0121E788": "01222608",
+  "0121E7A8": "01222628"
+ },
+ "heapmin": "01447000",
+ "span": "01450000"
+}

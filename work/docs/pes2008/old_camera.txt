@@ -1,0 +1,21 @@
+gametitle=Pro Evolution Soccer 2008 [SLES-54913] (E) CRC 99D51FA8
+comment=Broadcasting camera: the Broadcasting, Broadcasting 2 and Broadcasting 3 camera types zoom out 35% from a 25% higher camera; Close, Normal, Far and Wide zoom out 5%
+
+// [3D] Everything in this file is a 3D rendering fix (camera zoom and height); it has no effect on menus or the HUD.
+
+[Broadcasting camera]
+author=NikoLiberty4
+description=The Broadcasting, Broadcasting 2 and Broadcasting 3 camera types zoom out 35% from a 25% higher camera; Close, Normal, Far and Wide zoom out 5%
+
+// Broadcasting (camera type 5): the camera code passes focal length 1430 to the projection setup. A routine at 000FF200
+// passes 1059.3 instead (1430 / 1.35, a 35% wider view) when the camera type at 005BA643 is 5.
+// Close, Normal, Far and Wide (types 0-3) go through the same code; for them the routine passes 1361.9 instead
+// (1430 / 1.05, a 5% wider view).
+@@ P 1-17 @@
+
+// Broadcasting 2 and 3 (camera types 6 and 7) have their own camera code: focal length 1960 -> 1448 (35% wider view)
+@@ P 18-26 @@
+
+// Height: each camera type has an entry in the camera settings table; the Broadcasting entry (type 5) holds the camera
+// height -3835. It is now -4794, 25% higher. Broadcasting 2 and 3 (types 6 and 7) have their own height, -3584 -> -4480.
+@@ P 27-28 @@

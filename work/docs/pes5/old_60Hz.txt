@@ -1,0 +1,10 @@
+gametitle=Pro Evolution Soccer 5 [SLES-53544] (E) CRC 83D55674
+comment=Always 60 Hz (NTSC): the game boots in NTSC and the PAL/NTSC video-mode selector is skipped (never shown)
+
+// [Other] This file only changes the video mode (PAL/NTSC); it is neither a 3D nor a UI/HUD rendering fix.
+
+[Always 60 Hz (NTSC)]
+author=NikoLiberty4
+description=Boots in NTSC (60 Hz) and skips the PAL/NTSC video-mode selector
+
+@@ P 1-38 @@

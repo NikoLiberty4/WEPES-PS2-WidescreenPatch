@@ -1,0 +1,26 @@
+gametitle=Pro Evolution Soccer 5 [SLES-53544] (E) CRC 83D55674
+comment=Broadcasting camera: the Broadcasting, Broadcasting 2 and Broadcasting 3 camera types zoom out 35% from a 25% higher camera; Close, Normal, Far and Wide zoom out 5%, and the Wide camera follows play up to the far touchline like PES6
+
+// [3D] Everything in this file is a 3D rendering fix (camera zoom, height and range); it has no effect on menus or the HUD.
+
+[Broadcasting camera]
+author=NikoLiberty4
+description=The Broadcasting, Broadcasting 2 and Broadcasting 3 camera types zoom out 35% from a 25% higher camera; Close, Normal, Far and Wide zoom out 5%, and the Wide camera follows play up to the far touchline like PES6
+
+// Broadcasting (camera type 5): the camera code passes focal length 1430 to the projection setup. A routine at 000FF200
+// passes 1059.3 instead (1430 / 1.35, a 35% wider view) when the camera type at 0055DB63 is 5.
+// Close, Normal, Far and Wide (types 0-3) go through the same code; for them the routine passes 1361.9 instead
+// (1430 / 1.05, a 5% wider view).
+@@ P 1-17 @@
+
+// Broadcasting 2 and 3 (camera types 6 and 7) have their own camera code: focal length 1960 -> 1448 (35% wider view)
+@@ P 18-26 @@
+
+// Height: each camera type has an entry in the camera settings table; the Broadcasting entry (type 5) holds the camera
+// height -3835. It is now -4794, 25% higher. Broadcasting 2 and 3 (types 6 and 7) have their own height, -3584 -> -4480.
+@@ P 27-28 @@
+
+// Wide (camera type 3): its entry in the camera settings table (18 bytes per camera type) is the same as in PES6 except
+// for one value that limits how far the camera follows play toward the far side: PES5 has -2560, PES6 -5888.
+// With the PES6 value the Wide camera shows the far stand and crowd instead of stopping short of it.
+@@ P 29-29 @@

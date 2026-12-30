@@ -1,0 +1,137 @@
+gametitle=Pro Evolution Soccer 2 [SLES-51114] (E) CRC 768D7B3C
+comment=60 Hz: the game runs in its NTSC 640x448 display mode instead of PAL 640x512
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The game runs at 60 Hz in its NTSC 640x448 display mode instead of 50 Hz PAL 640x512. Game speed is
+//               unchanged (checked in game).
+// Type:         [Other] video mode; not a rendering fix.
+// Use with:     the widescreen pnach (SLES-51114_768D7B3C_widescreen.pnach), which scales the PAL 2D layout to the 448
+//               lines by itself.
+// Note:         Needs a cold boot: savestates made at 50 Hz stay at 50 Hz.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses
+//               000FF100-000FF13F, 000FF180-000FF1A3 and 000FF27C-000FF36F are unused memory that holds the new
+//               code.
+//
+// CONTENTS
+//   1 [Other] NTSC 640x448 display mode
+//   2 [HUD] "1" player marker stays on the player at 60 Hz
+//   3 [Other] The intro movie plays at 50 Hz, the rest of the game at 60 Hz
+
+[60 Hz]
+author=NikoLiberty4
+description=Runs the game at 60 Hz (NTSC 640x448) instead of 50 Hz PAL. Needs a cold boot: savestates made at 50 Hz stay at 50 Hz. The widescreen patch scales the PAL 2D layout to the 448 lines by itself.
+
+// ---- 1 [Other] NTSC 640x448 display mode ----
+// Change: The game boots in the 640x448 60 Hz mode that WE6 uses.
+// How:    The boot code (0156CEE0) picks the display mode from the 88-entry table at 0179BA80 (0-43 PAL 256/512 lines,
+//         44-87 NTSC 224/448): PAL asks for 38 (640x512), now 82 (640x448) as in WE6 (0156CF28). The screen height kept
+//         at 018C9E80 becomes 448 instead of 512 (0156CEC0). The game recomputes the 2D view offset, the 3D view and
+//         the GS display by itself.
+patch=1,EE,0156CF28,word,24040052 //24040026
+patch=1,EE,0156CEC0,word,240301C0 //24030200
+
+// ---- 2 [HUD] "1" player marker stays on the player at 60 Hz ----
+// Why:    The widescreen patch scales every 2D vertex's y by screen height / 512 so the PAL layout fits 448 lines. The
+//         player markers are placed from each player's projected screen position, which the projection already works
+//         out in real 448-line pixels, so they would be scaled twice and float above the player.
+// Change: The "1" marker stays on the player.
+// How:    The projection (0156E7E0) stores the player's y (player +672; x is +668) as y * 512/448 instead (hook
+//         0156E860,
+//         new code at 000FF100), so after the widescreen patch's 448/512 scale the marker is on the player. The game's
+//         own
+//         tests on that y (0156E868, off-screen at 0156F384) still use the unscaled value.
+patch=1,EE,000FF100,word,3C010010
+patch=1,EE,000FF104,word,E421F13C
+patch=1,EE,000FF108,word,46000786
+patch=1,EE,000FF10C,word,00000000
+patch=1,EE,000FF110,word,00000000
+patch=1,EE,000FF114,word,3C013F92
+patch=1,EE,000FF118,word,34214925
+patch=1,EE,000FF11C,word,44810800
+patch=1,EE,000FF120,word,4601F782
+patch=1,EE,000FF124,word,3C010010
+patch=1,EE,000FF128,word,C421F13C
+patch=1,EE,000FF12C,word,03E00008
+patch=1,EE,000FF130,word,E61E02A0
+patch=1,EE,0156E860,word,0C03FC40 //E60002A0
+
+// ---- 3 [Other] The intro movie plays at 50 Hz, the rest of the game at 60 Hz ----
+// Why:    The intro movie player (a module loaded at 01A00000) resets the GS for its 640x512 picture with PAL timing
+//         (sceGsResetGraph 014BC2F0 with mode 3, from 01A0003C). The game never set NTSC again afterwards, so the title
+//         screen, the menus and the matches ran at 50 Hz with the 448-line picture, 22 lines higher on the screen.
+// Change: The movie keeps its own 50 Hz 640x512 picture (all of it, in place); when it ends, the game goes back to 60
+//         Hz.
+// How:    Part 1: sceGsResetGraph (014BC2F0) jumps to 000FF180, which notes a PAL reset in the flag 000FF27C, runs the
+//         two instructions it replaced and jumps back to 014BC2F8.
+//         Part 2: sceGsPutDispEnv (014BC768, which writes the display registers every frame from the vblank
+//         interrupt) jumps to 000FF280. When the flag is 1 and the display written is less than 500 lines high (the
+//         game's own 448-line display after the movie), it sets the flag to 2.
+//         Part 3: the 2D packet open routine (01556A60, main thread, every frame) jumps to 000FF300. When the flag is 2
+//                 it
+//         clears it and calls SetGsCrt(1, 2 = NTSC, 0) (014BDEA0), as at boot (the syscall cannot run inside the
+//         interrupt); then it runs the two instructions it replaced and jumps back to 01556A68.
+// Part:   1 - PAL reset flag
+patch=1,EE,000FF180,word,24080003
+patch=1,EE,000FF184,word,14C80003
+patch=1,EE,000FF188,word,3C080010
+patch=1,EE,000FF18C,word,24090001
+patch=1,EE,000FF190,word,AD09F27C
+patch=1,EE,000FF194,word,27BDFFB0
+patch=1,EE,000FF198,word,00042400
+patch=1,EE,000FF19C,word,0852F0BE
+patch=1,EE,000FF1A0,word,00000000
+patch=1,EE,014BC2F0,word,0803FC60 //27BDFFB0
+patch=1,EE,014BC2F4,word,00000000 //00042400
+// Part:   2 - the game's display is back after the movie
+patch=1,EE,000FF280,word,3C0A0010
+patch=1,EE,000FF284,word,8D4BF27C
+patch=1,EE,000FF288,word,240C0001
+patch=1,EE,000FF28C,word,156C0008
+patch=1,EE,000FF290,word,00000000
+patch=1,EE,000FF294,word,8C8C001C
+patch=1,EE,000FF298,word,000C6302
+patch=1,EE,000FF29C,word,318C07FF
+patch=1,EE,000FF2A0,word,298D01F4
+patch=1,EE,000FF2A4,word,11A00002
+patch=1,EE,000FF2A8,word,240C0002
+patch=1,EE,000FF2AC,word,AD4CF27C
+patch=1,EE,000FF2B0,word,27BDFFE0
+patch=1,EE,000FF2B4,word,FFB00000
+patch=1,EE,000FF2B8,word,0852F1DC
+patch=1,EE,000FF2BC,word,00000000
+patch=1,EE,014BC768,word,0803FCA0 //27BDFFE0
+patch=1,EE,014BC76C,word,00000000 //FFB00000
+// Part:   3 - back to NTSC (main thread)
+patch=1,EE,000FF300,word,3C0A0010
+patch=1,EE,000FF304,word,8D4BF27C
+patch=1,EE,000FF308,word,240C0002
+patch=1,EE,000FF30C,word,156C0014
+patch=1,EE,000FF310,word,00000000
+patch=1,EE,000FF314,word,AD40F27C
+patch=1,EE,000FF318,word,27BDFFD0
+patch=1,EE,000FF31C,word,AFBF0000
+patch=1,EE,000FF320,word,AFA40004
+patch=1,EE,000FF324,word,AFA50008
+patch=1,EE,000FF328,word,AFA6000C
+patch=1,EE,000FF32C,word,AFA70010
+patch=1,EE,000FF330,word,AFA80014
+patch=1,EE,000FF334,word,24040001
+patch=1,EE,000FF338,word,24050002
+patch=1,EE,000FF33C,word,0C52F7A8
+patch=1,EE,000FF340,word,24060000
+patch=1,EE,000FF344,word,8FBF0000
+patch=1,EE,000FF348,word,8FA40004
+patch=1,EE,000FF34C,word,8FA50008
+patch=1,EE,000FF350,word,8FA6000C
+patch=1,EE,000FF354,word,8FA70010
+patch=1,EE,000FF358,word,8FA80014
+patch=1,EE,000FF35C,word,27BD0030
+patch=1,EE,000FF360,word,24C2000F
+patch=1,EE,000FF364,word,00A62818
+patch=1,EE,000FF368,word,08555A9A
+patch=1,EE,000FF36C,word,00000000
+patch=1,EE,01556A60,word,0803FCC0 //24C2000F
+patch=1,EE,01556A64,word,00000000 //00A62818

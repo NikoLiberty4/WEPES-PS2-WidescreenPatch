@@ -1,0 +1,16 @@
+gametitle=Pro Evolution Soccer 3 [SLES-51912] (E) CRC 32DC1660
+comment=Always 60 Hz (NTSC): the game boots in NTSC and the PAL/NTSC video-mode selector is skipped (never shown)
+
+[Always 60 Hz (NTSC)]
+author=NikoLiberty4
+description=Boots in NTSC (60 Hz) and skips the PAL/NTSC video-mode selector
+
+// boot: the start-up code (010E1880) sets the video setting (01304034) to PAL (1); it now stores 0 (NTSC), so the
+// display mode chosen at start-up (0111E8E0) is NTSC. Written once at load too, since this code runs before the
+// per-frame patches are first applied.
+@@ P 1-2 @@
+// selector: the main loop's per-frame call to 012389D0 (at 010E0488) goes through a check first. When the selector
+// overlay is loaded (state at 01614B58, dispatch at 01612850, setting setter call at 016128D4), it is starting up or
+// waiting for input (states 0-2, before the menu is drawn) and the setting is NTSC, it does what "Iniciar juego" does
+// (state 14). The screen stays black.
+@@ P 3-22 @@

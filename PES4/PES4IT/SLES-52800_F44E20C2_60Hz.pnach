@@ -1,0 +1,59 @@
+gametitle=Pro Evolution Soccer 4 [SLES-52800] (I) CRC F44E20C2
+comment=Always 60 Hz (NTSC): the game boots in NTSC and the PAL/NTSC video-mode selector is skipped (never shown)
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The game boots in NTSC (60 Hz) and the PAL/NTSC video-mode selector is skipped (never shown).
+// Type:         [Other] video mode; not a rendering fix.
+// Use with:     any of the other pnaches, or on its own.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses
+//               000FFC00-000FFC53 are unused memory that holds the new code.
+//
+// CONTENTS
+//   1 [Other] Boots in NTSC and skips the video-mode selector
+//   2 [Other] The boot part is also written at load
+
+[Always 60 Hz (NTSC)]
+author=NikoLiberty4
+description=Boots in NTSC (60 Hz) and skips the PAL/NTSC video-mode selector
+
+// ---- 1 [Other] Boots in NTSC and skips the video-mode selector ----
+// Why:    The PAL version asks for PAL or NTSC at every boot.
+// Change: The game boots in NTSC (60 Hz) and the selector is never shown; the screen stays black until the game starts.
+// How:    Selector: the main loop's per-frame call at 001204D0 goes through a check at 000FFC00. While the selector
+//         overlay is loaded (recognised by two of its instructions), is starting up or waiting for input (its state
+//         below 3) and the setting is NTSC, it sets the selector's state to 14, which is what "Start game" does. Boot:
+//         the call at 0011FB44 goes through a stub at 000FFC4C that sets a0 = 0 (NTSC) before the original call.
+patch=1,EE,001204D0,word,0C03FF00 //0C06ED8C (jal 000FFC00)
+patch=1,EE,0011FB44,word,0C03FF13 //0C06EDD4 (jal stub: video setting NTSC at boot)
+patch=1,EE,000FFC00,word,3C080084 //00000000
+patch=1,EE,000FFC04,word,8D092468 //00000000
+patch=1,EE,000FFC08,word,3C0A8C22 //00000000
+patch=1,EE,000FFC0C,word,354A48E8 //00000000
+patch=1,EE,000FFC10,word,152A000C //00000000
+patch=1,EE,000FFC14,word,8D092860 //00000000
+patch=1,EE,000FFC18,word,3C0A0C0A //00000000
+patch=1,EE,000FFC1C,word,354ABEA0 //00000000
+patch=1,EE,000FFC20,word,152A0008 //00000000
+patch=1,EE,000FFC24,word,8D0948E8 //00000000
+patch=1,EE,000FFC28,word,2D2A0003 //00000000
+patch=1,EE,000FFC2C,word,11400005 //00000000
+patch=1,EE,000FFC30,word,3C0B0033 //00000000
+patch=1,EE,000FFC34,word,8D6BB650 //00000000
+patch=1,EE,000FFC38,word,15600002 //00000000
+patch=1,EE,000FFC3C,word,2409000E //00000000
+patch=1,EE,000FFC40,word,AD094A68 //00000000
+patch=1,EE,000FFC44,word,0806ED8C //00000000
+patch=1,EE,000FFC48,word,00000000 //00000000
+patch=1,EE,000FFC4C,word,0806EDD4 //00000000
+patch=1,EE,000FFC50,word,00002021 //00000000
+
+// ---- 2 [Other] The boot part is also written at load ----
+// Why:    The boot code runs before the per-frame patches are first applied.
+// Change: None by itself; it makes sure the NTSC setting is in place from the very first frame.
+// How:    The boot hook and its stub are repeated as patch=0 lines (written once, when the game loads).
+patch=0,EE,0011FB44,word,0C03FF13 //0C06EDD4 (the same, at load)
+patch=0,EE,000FFC4C,word,0806EDD4 //00000000
+patch=0,EE,000FFC50,word,00002021 //00000000

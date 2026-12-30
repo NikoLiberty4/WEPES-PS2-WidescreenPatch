@@ -1,0 +1,100 @@
+gametitle=Pro Evolution Soccer 2008 [SLES-54913] (E) CRC 99D51FA8
+comment=16:9 widescreen: the 3D fills the screen, menus and backgrounds reach the edges, and the HUD, text and icons keep their 4:3 proportions
+
+// Lines ending in //XXXXXXXX show the original value at that address. The long runs of
+// patch lines at 000FF000-000FF06F, 000FF100-000FF113 and 000FF700-000FFCF3 are new code placed in unused memory.
+
+// How this file is organised:
+//   [3D]     Section 1 - 3D rendering: the hor+ 16:9 projection. It widens every 3D scene (match, replays, the 3D
+//            player models in menus). It does not touch any 2D sprite.
+//   [UI/HUD] Section 2 - 2D rendering: the game draws its 2D sprites for a 4:3 screen, so after the 3D is widened
+//            they would be stretched; this section squeezes them back to 4:3 proportions and then makes exceptions
+//            (menu backgrounds that fill 16:9, HUD elements that follow 3D positions or move to the corners, clip
+//            rectangles). [UI] = menus and boot screens, [HUD] = in-match overlay, [UI+HUD] = shared code used by both.
+//   [3D]     Section 3 - 3D stadium: stadium sections and ad boards that the game hid outside its 4:3 view stay visible
+//            in the wider 16:9 view.
+// One block in section 2 is tagged [3D in menu]: in edit mode it moves the 3D player model to fit the squeezed
+// 2D layout. It only changes where that model sits in the edit screen, not the 3D projection.
+// Other 3D fixes are in separate files: _camera.pnach and _LOD.pnach.
+
+// =====================================================================================================================
+// SECTION 1 - [3D] 3D RENDERING
+// =====================================================================================================================
+
+// [3D] widescreen camera (hor+), from the PCSX2 database patch by Arapapa
+gsaspectratio=16:9
+@@ P 1-4 @@
+
+// =====================================================================================================================
+// SECTION 2 - [UI/HUD] 2D RENDERING (menus, boot screens and the in-match HUD)
+// =====================================================================================================================
+// [UI+HUD] All 2D graphics are squeezed to 3/4 width around the screen centre, so they keep their 4:3 shape
+// in the 16:9 picture. This is done in the game's 2D vertex converters:
+// Converter (normal mode)
+@@ P 5-27 @@
+
+// Single-vertex converter (normal mode)
+@@ P 28-42 @@
+
+// Converter (point-sampled mode)
+@@ P 43-66 @@
+
+// Single-vertex converter (point-sampled mode) and [HUD] player-marker helper
+@@ P 67-85 @@
+
+// [HUD] Player markers (the cursor and "1" above players) follow the 3D players, so they are not squeezed
+@@ P 86-87 @@
+
+// [UI] Clip boxes of list panels (team selection etc.) are squeezed too, so badges near their edges are not cut off
+@@ P 88-110 @@
+// [UI] The scrolling help line's clip box (13..505 in the 512 px frame, squeezed to 73..443) is widened by 64 px on each
+// side (9..507), like the help bar's rounded ends, so the text scrolls along the whole bar
+@@ P 111-119 @@
+
+// [UI+HUD] Main HUD routine (new code at 000FF000 and 000FF860). Besides squeezing, it:
+//  - [HUD] moves the clock, score and flags 64 px outward and 10 px down (only during a match)
+//  - [HUD] moves the added-time board and the set-piece icons (free kick etc.) 64 px left and 10 px down
+//  - [UI] stretches backgrounds and full-width bars to the screen edges
+//  - [UI+HUD] hides graphics that were off-screen in 4:3, so the squeeze does not pull them into view
+//  - [UI] keeps the Konami logo strip at 4:3 proportions (full-screen images fill the screen)
+//  - [HUD] keeps the shot power bar in place above the player name
+//  - [HUD] keeps the radar dots inside the radar box (side radar of the vertical cameras)
+//  - [UI] moves the rounded ends and the "?" icon of the menu help bar to the screen edges without stretching them,
+//         and lets the help text scroll along the whole bar
+@@ P 120-437 @@
+
+// [UI+HUD] The game's text visibility window is widened to the full 16:9 width, so text near the 4:3 edges is not cut off
+@@ P 438-440 @@
+
+// [UI] Edit mode: the clip box around the 3D player model is squeezed the same way, so the model is not cut off.
+// This is a 2D fix: the 3D model itself is drawn by section 1; only the menu's 2D clip rectangle is changed here.
+@@ P 441-464 @@
+
+// [3D in menu] Edit mode: the 3D player model is placed where the squeezed 2D layout expects it.
+// Unlike the rest of section 2 this moves a 3D object (its x position is multiplied by 0.75), not a 2D sprite;
+// it only affects the player model in the edit screen.
+@@ P 465-472 @@
+
+// [HUD] Side radar (vertical cameras): the match code keeps a radar layout table at 00CFFD80 (x, y, width, height for the
+// bottom, top, right and left radar). The side radar sits at x 144 (right) or -239 (left), inside the scoreboard once the
+// 2D is squeezed. Both are moved 56 px outward (64 px like the scoreboard, less 8 px), so the radar's outer edge lines up
+// with the scoreboard crests: x 218.67 / -313.67 (56 px / 0.75, because the 2D is squeezed afterwards). The box is built
+// from the table when the radar is set up, and the dots every frame. The table is only in memory during a match, so the
+// two writes only happen when the radar code is loaded (16-bit check: the instruction at 00CE7DE4 reads FD80).
+@@ P 473-475 @@
+
+// =====================================================================================================================
+// SECTION 3 - [3D] STADIUM VISIBILITY IN THE WIDER VIEW
+// =====================================================================================================================
+
+// [3D] Stadium: during a match the game hides stadium sections that are outside its 4:3 view (depending on the camera
+// and where it looks). On the wider 16:9 screen this left holes at the sides (missing stand corners). Stadium
+// sections are now never hidden by the camera code, except the roof (object 11), which the gameplay cameras hide so
+// it does not block the view; the main stand behind the camera is still hidden (it is switched off by a different
+// routine). New code at 000FF100.
+@@ P 476-482 @@
+// [3D] Ad boards and other stadium parts: during a match the game also switches parts of three stadium objects (the ad
+// boards and the stand ends around the pitch, objects 1, 7 and 21) on and off depending on where the camera looks, using
+// the 4:3 view. On the wider 16:9 screen this left a hole at the side (e.g. the left stand end, savestate 8). Parts
+// of these objects now always stay visible (part setter 001820C0 -> new code at 000FF190), as in PES5 and PES6.
+@@ P 483-495 @@

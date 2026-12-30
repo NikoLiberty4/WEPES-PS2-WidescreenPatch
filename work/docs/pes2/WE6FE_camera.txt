@@ -1,0 +1,31 @@
+gametitle=X
+comment=Broadcasting camera: the TV1, TV2 and TV3 camera types zoom out 35% from a 15% higher camera, as in PES2 and PES3
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The TV1, TV2 and TV3 cameras zoom out 35% from a 15% higher camera, as in PES3. The Close, Normal, Far, Wide, Zoom and Vertical cameras keep their original view.
+// Type:         [3D] camera only; no effect on menus or the HUD.
+// Use with:     the widescreen pnach (SLPM-62268_FF1313A7_widescreen.pnach).
+// Engine:       WE6 Final Evolution runs an early PES3/WE7 engine, so this camera code differs from PES2 and WE6.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses 000FF200-000FF273 are unused memory that holds the new code.
+//
+// CONTENTS
+
+[Broadcasting camera]
+author=NikoLiberty4
+description=The TV1, TV2 and TV3 camera types zoom out 35% from a 15% higher camera, as in PES2 and PES3
+
+// ---- [3D] TV1, TV2 and TV3 zoom out 35% ----
+// Why:    On the wider 16:9 screen the TV cameras still frame the play as tightly as on 4:3; zooming out shows more of the pitch around the ball. The amount is the same as in the PES3 camera patch.
+// Change: The TV1, TV2 and TV3 views are 35% wider; the other camera types keep their view.
+// How:    The camera type is byte +0x3C of the camera object [gp-32684] (014F5340): 0-3 Close, Normal, Far and Wide, 4 TV1, 5 TV2, 6 TV3, 7 Zoom, 8-10 Vertical. The game turns the camera zoom (+0x48) into a focal length (zoom x -2750) and sets it through 013108E0; that call now goes to new code at 000FF200 that divides the focal length by 1.35 for types 4-6 (a shorter focal length = a wider view).
+@@ P 1-13 @@
+@@ P 26-26 @@
+
+// ---- [3D] TV1, TV2 and TV3 camera 15% higher ----
+// Why:    A wider view from the same height looks flatter, so the camera is raised too (the same amount as in the PES3 camera patch).
+// Change: The TV1, TV2 and TV3 cameras are 15% higher.
+// How:    The view builder (01229B60) reads the eye height at 01229B74; that load now calls new code at 000FF240 that multiplies it by 1.15 for types 4-6. The camera object itself is left alone.
+@@ P 14-25 @@
+@@ P 27-27 @@

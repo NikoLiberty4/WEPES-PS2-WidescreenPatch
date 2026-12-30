@@ -1,0 +1,37 @@
+gametitle=X
+comment=X
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: Players always use their most detailed model; the Normal and Wide cameras show the crowd instead of empty seats; the pitch always uses its full-size grass texture.
+// Type:         [3D] player model, crowd and pitch detail only; no effect on menus or the HUD.
+// Use with:     the widescreen pnach (works without it too).
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and How (technical details). Lines ending in //XXXXXXXX show the original value at that address; the routine at 000FF300 is new code placed in unused memory.
+//
+// CONTENTS
+
+[Max level of detail]
+author=NikoLiberty4
+description=X
+
+// ---- [3D] Players always use their most detailed model ----
+// Why:    The game switches players to simpler models as the camera moves away, using a table of distances.
+// Change: Players keep their full-detail model at any camera distance.
+// How:    Every distance in the table is set to 1000, and the game code that rewrites the table each frame is turned off.
+@@ P 1-10 @@
+
+// ---- [3D] Normal and Wide cameras show the crowd ----
+// Why:    The Normal camera with Medium or Long zoom ("Intermedia"/"Larga" in Spanish) and the Wide camera ("Amplia") hide the crowd on the four stands, so the seats look empty during play; Broadcasting, Normal with Close zoom and the replays keep the crowd.
+// Change: These cameras keep the crowd visible, so the stands look the same as with Broadcasting.
+// How:    Stand model part 2 is set visible instead of hidden.
+// Part:   Normal camera, Medium and Long zoom
+@@ P 11-11 @@
+// Part:   Wide camera
+@@ P 12-12 @@
+
+// ---- [3D] Pitch always uses the full-size grass texture ----
+// Why:    The pitch is drawn in patches, and the game can give farther patches a fixed smaller version of the grass texture (mip level 1 or 2, TEX1 LCM = 1, K = 1.0 or 2.0) even when the camera shows them large, so the grass looks blurred (turning mipmapping off in the emulator hides this).
+// Change: Every pitch patch uses the full-size grass texture.
+// How:    The material setup at 001439D8 ORs these bits into TEX1; a routine at 000FF300 now turns any fixed level into level 0. Patches that use the GS's own distance-based level are left as they are. (Same code as PES6; in the tested PES5-family matches every patch already used the distance-based level.)
+@@ P 13-21 @@

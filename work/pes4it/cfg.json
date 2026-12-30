@@ -1,0 +1,58 @@
+{
+ "ref": "pes4it/ref.bin",
+ "tgt": "pes4it/elf.bin",
+ "title": "Pro Evolution Soccer 4 [SLES-52800] (I) CRC F44E20C2",
+ "files": [
+  [
+   "../PES4/PES4/SLES-52760_2E68B673_widescreen.pnach",
+   "pes4it/out/ws.pnach"
+  ],
+  [
+   "../PES4/PES4/SLES-52760_2E68B673_LOD.pnach",
+   "pes4it/out/lod.pnach"
+  ],
+  [
+   "../PES4/PES4/SLES-52760_2E68B673_camera.pnach",
+   "pes4it/out/cam.pnach"
+  ],
+  [
+   "../PES4/PES4/SLES-52760_2E68B673_60Hz.pnach",
+   "pes4it/out/60.pnach"
+  ]
+ ],
+ "heap": {
+  "0032AAC8": "0032AAC8",
+  "002D0F88": "002D0F88",
+  "00BF50A0": "00BF5020",
+  "00BF0000": "00BF0000",
+  "00BCF080": "00BCF000",
+  "00BB5B9C": "00BB5B7C",
+  "008425A8": "00842468",
+  "008429A0": "00842860",
+  "00844A68": "008448E8",
+  "0032B650": "0032B650"
+ },
+ "extended": {
+  "E002F080": "E002F000",
+  "20BCF0A0": "20BCF020",
+  "20BCF0B0": "20BCF030"
+ },
+ "keep": [
+  "001D1030"
+ ],
+ "origof": {
+  "000FF118": "00176000"
+ },
+ "wordfix": {
+  "001D5624": "8C425020",
+  "001D9D40": "3C0200BF",
+  "000FFC0C": "354A48E8",
+  "000FFC1C": "354ABEA0"
+ },
+ "textfix": [
+  [
+   "reads F080",
+   "reads F000"
+  ]
+ ]
+}

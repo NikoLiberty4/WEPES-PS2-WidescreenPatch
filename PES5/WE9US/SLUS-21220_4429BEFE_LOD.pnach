@@ -1,0 +1,67 @@
+gametitle=World Soccer Winning Eleven 9 [SLUS-21220] (U) CRC 4429BEFE
+comment=Max level of detail: 3D models (players) always use their most detailed version, and the Normal and Wide cameras show the crowd; the pitch always uses its full-size texture
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: Players always use their most detailed model; the Normal and Wide cameras show the crowd instead of
+//               empty seats; the pitch always uses its full-size grass texture.
+// Type:         [3D] player model, crowd and pitch detail only; no effect on menus or the HUD.
+// Use with:     the widescreen pnach (works without it too).
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; the
+//               routine at 000FF300 is new code placed in unused memory.
+//
+// CONTENTS
+//   1 [3D] Players always use their most detailed model
+//   2 [3D] Normal and Wide cameras show the crowd
+//   3 [3D] Pitch always uses the full-size grass texture
+
+[Max level of detail]
+author=NikoLiberty4
+description=3D models (players) always use their most detailed version, at any camera distance; the Normal and Wide cameras show the crowd instead of empty seats; the pitch always uses its full-size grass texture
+
+// ---- 1 [3D] Players always use their most detailed model ----
+// Why:    The game switches players to simpler models as the camera moves away, using a table of distances.
+// Change: Players keep their full-detail model at any camera distance.
+// How:    Every distance in the table is set to 1000, and the game code that rewrites the table each frame is turned
+//         off.
+patch=1,EE,0036AD64,word,447A0000 //3F19999A (0.6)
+patch=1,EE,0036AD68,word,447A0000 //40000000 (2.0 at boot, set at runtime)
+patch=1,EE,0036AD6C,word,447A0000 //4019999A (2.4, set at runtime)
+patch=1,EE,0036AD70,word,447A0000 //40800000 (4.0, set at runtime)
+patch=1,EE,0027D48C,word,00000000 //AC43AD68 (store to the LOD table)
+patch=1,EE,0027D49C,word,00000000 //AC44AD6C (store to the LOD table)
+patch=1,EE,0027D4A8,word,00000000 //AC43AD70 (store to the LOD table)
+patch=1,EE,0027D4B4,word,00000000 //AC44AD68 (store to the LOD table)
+patch=1,EE,0027D4C4,word,00000000 //AC44AD6C (store to the LOD table)
+patch=1,EE,0027D4D0,word,00000000 //AC43AD70 (store to the LOD table)
+
+// ---- 2 [3D] Normal and Wide cameras show the crowd ----
+// Why:    The Normal camera with Medium or Long zoom ("Intermedia"/"Larga" in Spanish) and the Wide camera ("Amplia")
+//         hide the crowd on the four stands, so the seats look empty during play; Broadcasting, Normal with Close zoom
+//         and the replays keep the crowd.
+// Change: These cameras keep the crowd visible, so the stands look the same as with Broadcasting.
+// How:    Stand model part 2 is set visible instead of hidden.
+// Part:   Normal camera, Medium and Long zoom
+patch=1,EE,00210A74,word,24060001 //0000302D (crowd: hide -> show)
+// Part:   Wide camera
+patch=1,EE,0021093C,word,24060001 //0000302D (crowd: hide -> show)
+
+// ---- 3 [3D] Pitch always uses the full-size grass texture ----
+// Why:    The pitch is drawn in patches, and the game can give farther patches a fixed smaller version of the grass
+//         texture (mip level 1 or 2, TEX1 LCM = 1, K = 1.0 or 2.0) even when the camera shows them large, so the grass
+//         looks blurred (turning mipmapping off in the emulator hides this).
+// Change: Every pitch patch uses the full-size grass texture.
+// How:    The material setup at 00143958 ORs these bits into TEX1; a routine at 000FF300 now turns any fixed level into
+//         level 0. Patches that use the GS's own distance-based level are left as they are. (Same code as PES6; in the
+//         tested PES5-family matches every patch already used the distance-based level.)
+patch=1,EE,00143958,word,0C03FCC0 //DC420138 (ld v0,0x138(v0) -> jal 000FF300)
+patch=1,EE,0014395C,word,00000000 //02221025 (or v0,s1,v0, moved into the routine)
+patch=1,EE,000FF300,word,DC420138 //00000000 (ld v0,0x138(v0): LOD bits for this draw)
+patch=1,EE,000FF304,word,30480001 //00000000 (andi t0,v0,1: fixed level?)
+patch=1,EE,000FF308,word,11000002 //00000000 (beq t0,zero,000FF314)
+patch=1,EE,000FF30C,word,00000000 //00000000
+patch=1,EE,000FF310,word,64020001 //00000000 (daddiu v0,zero,1: fixed level 0)
+patch=1,EE,000FF314,word,03E00008 //00000000 (jr ra)
+patch=1,EE,000FF318,word,02221025 //00000000 (or v0,s1,v0)

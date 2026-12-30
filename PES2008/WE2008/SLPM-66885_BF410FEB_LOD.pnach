@@ -1,0 +1,74 @@
+gametitle=World Soccer Winning Eleven 2008 [SLPM-66885] (J) CRC BF410FEB
+comment=Max level of detail: 3D models (players) always use their most detailed version, and the Normal and Wide cameras show the 3D crowd; the pitch always uses its full-size texture
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: Players always use their most detailed model; the Normal and Wide cameras show the 3D crowd like
+//               Broadcasting; the pitch always uses its full-size grass texture.
+// Type:         [3D] player model, crowd and pitch detail only; no effect on menus or the HUD.
+// Use with:     the widescreen pnach (works without it too).
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses
+//               000FF300-000FF327 are unused memory that holds the new code.
+//
+// CONTENTS
+//   1 [3D] Players always use their most detailed model
+//   2 [3D] Normal and Wide cameras show the 3D crowd
+//   3 [3D] Pitch always uses the full-size grass texture
+
+[Max level of detail]
+author=NikoLiberty4
+description=3D models (players) always use their most detailed version, at any camera distance; the Normal and Wide cameras show the 3D crowd like Broadcasting; the pitch always uses its full-size grass texture
+
+// ---- 1 [3D] Players always use their most detailed model ----
+// Why:    The game switches players to simpler models as the camera moves away, using a table of distances.
+// Change: Players keep their full-detail model at any camera distance.
+// How:    Every distance in the table is set to 1000, and the game code that rewrites the table each frame is turned
+//         off.
+patch=1,EE,003B19A4,word,447A0000 //3F19999A (0.6)
+patch=1,EE,003B19A8,word,447A0000 //40000000 (1.6, set at runtime)
+patch=1,EE,003B19AC,word,447A0000 //4019999A (2.4, set at runtime)
+patch=1,EE,003B19B0,word,447A0000 //40800000 (4.0, set at runtime)
+patch=1,EE,002806B0,word,00000000 //AC4319A8 (store to the LOD table)
+patch=1,EE,002806C0,word,00000000 //AC4419AC (store to the LOD table)
+patch=1,EE,002806CC,word,00000000 //AC4319B0 (store to the LOD table)
+patch=1,EE,002806D8,word,00000000 //AC4419A8 (store to the LOD table)
+patch=1,EE,002806E8,word,00000000 //AC4419AC (store to the LOD table)
+patch=1,EE,002806F4,word,00000000 //AC4319B0 (store to the LOD table)
+
+// ---- 2 [3D] Normal and Wide cameras show the 3D crowd ----
+// Why:    The Normal camera with Medium or Long zoom ("Intermedia"/"Larga" in Spanish) and the Wide camera ("Amplia")
+//         hide the 3D crowd on the four stands and show a flat crowd texture instead; Broadcasting, Normal with Close
+//         zoom and the replays keep the 3D crowd.
+// Change: These cameras show the 3D crowd too, so the stands look the same as with Broadcasting.
+// How:    Stand model part 2 (3D crowd) is made visible and part 3 (flat texture) hidden.
+// Part:   Normal camera, Medium and Long zoom
+patch=1,EE,00210BA0,word,24060001 //0000302D (3D crowd: hide -> show)
+patch=1,EE,00210BB0,word,0000302D //24060001 (flat crowd: show -> hide)
+// Part:   Wide camera
+patch=1,EE,00210A34,word,24060001 //0000302D (3D crowd: hide -> show)
+patch=1,EE,00210A44,word,0000302D //24060001 (flat crowd: show -> hide)
+
+// ---- 3 [3D] Pitch always uses the full-size grass texture ----
+// Why:    The pitch is drawn in patches, and the game can give farther patches a fixed smaller version of the grass
+//         texture (mip level 1 or 2, TEX1 LCM = 1, K = 1.0 or 2.0) even when the camera shows them large, so the grass
+//         looks blurred (turning mipmapping off in the emulator hides this). With the Close camera the grass texture
+//         (256x256, four levels) gets the GS's own distance-based level instead, so the far half of the screen still
+//         dropped to a smaller version.
+// Change: Every pitch patch uses the full-size grass texture.
+// How:    The material setup at 00144158 ORs these bits into TEX1; a routine at 000FF300 now turns any fixed level into
+//         level 0, and also gives the grass material (TEX1 bits 0x12C) level 0. Other textures that use the GS's level
+//         keep it.
+patch=1,EE,00144158,word,0C03FCC0 //DC420138 (ld v0,0x138(v0) -> jal 000FF300)
+patch=1,EE,0014415C,word,00000000 //02221025 (or v0,s1,v0, moved into the routine)
+patch=1,EE,000FF300,word,DC420138 //00000000 (ld v0,0x138(v0): LOD bits for this draw)
+patch=1,EE,000FF304,word,30480001 //00000000 (andi t0,v0,1: fixed level?)
+patch=1,EE,000FF308,word,15000004 //00000000 (bne t0,zero,000FF31C: yes, make it level 0)
+patch=1,EE,000FF30C,word,322801FC //00000000 (andi t0,s1,0x1FC: the material's own mipmap settings)
+patch=1,EE,000FF310,word,2409012C //00000000 (addiu t1,zero,0x12C: grass texture, 4 levels, linear filtering)
+patch=1,EE,000FF314,word,15090002 //00000000 (bne t0,t1,000FF320: other textures keep their level)
+patch=1,EE,000FF318,word,00000000 //00000000
+patch=1,EE,000FF31C,word,64020001 //00000000 (daddiu v0,zero,1: fixed level 0)
+patch=1,EE,000FF320,word,03E00008 //00000000 (jr ra)
+patch=1,EE,000FF324,word,02221025 //00000000 (or v0,s1,v0)

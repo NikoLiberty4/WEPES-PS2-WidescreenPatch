@@ -1,0 +1,889 @@
+gametitle=Pro Evolution Soccer [SLES-50412] (E) CRC 7220EA06
+comment=16:9 widescreen with an unstretched HUD, 60 Hz (NTSC 640x448) and Broadcasting camera (all-in-one file for ARMSX2 Android)
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The 3D fills the 16:9 screen; menus and backgrounds reach the screen edges; the HUD, text and icons
+//               keep their 4:3 proportions; the scoreboard, clock and vertical-camera radar move toward the corners and
+//               the "1" marker stays over the player.
+// Included:     All in one file. Sections 1-2 are the widescreen patch and must stay; the other sections are optional
+//               patches (60 Hz, Broadcasting camera), always on here. To leave one out, delete it from its SECTION
+//               banner to the next banner or to the end of the file.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses
+//               000FDF00-000FFFFF and 01092DD0 (zero bytes in the game's data) are unused memory that holds the new
+//               code.
+// Tags:         [3D] 3D rendering, [UI] menus, [HUD] in-match overlay, [UI+HUD] code shared by both, [Other] not a
+//               rendering change.
+//
+// CONTENTS
+//   Section 1 - [3D] 3D RENDERING
+//     1.1 [3D] Hor+ widescreen projection
+//   Section 2 - [UI/HUD] 2D RENDERING (menus and the in-match HUD)
+//     2.1 [HUD] "1" player marker stays over the controlled player
+//     2.2 [Other] Clean-up for savestates made with the previous version
+//     2.3 [UI+HUD] 2D squeeze: each 2D primitive is checked when its draw packet is closed
+//     2.4 [UI] Ball pattern backgrounds and menu panels keep their shape
+//     2.5 [UI] Menu transitions: the captured screen stays wide
+//     2.6 [UI] Full-width pictures and full-screen fades fill the 16:9 screen
+//     2.7 [UI] Backgrounds, bars and corner bands touching a side edge
+//     2.8 [UI] Pictures split into two pieces keep their shape
+//     2.9 [HUD] Side radar of the vertical cameras moves out
+//     2.10 [HUD] Scoreboard and clock move toward the corners
+//     2.11 [UI+HUD] The squeeze applied to each vertex
+//     2.12 [UI+HUD] Hooks that run the 2D code
+//   Section 3 - [Other] 60 Hz (OPTIONAL; video mode, not a rendering fix)
+//     3.1 [Other] NTSC 640x448 display mode
+//     3.2 [HUD] "1" player marker stays on the player at 60 Hz
+//     3.3 [Other] The intro movie plays at 50 Hz, the rest of the game at 60 Hz
+//   Section 4 - [3D] BROADCASTING CAMERA (OPTIONAL)
+//     4.1 [3D] TV1, TV2 and TV3 zoom out 31%
+//     4.2 [3D] TV1, TV2 and TV3 camera 25% higher
+//     4.3 [3D] The zoom-out also applies when a match switches to a TV camera
+//     4.4 [Other] Clean-up for savestates made with a test version
+
+// =====================================================================================================================
+// SECTION 1 - [3D] 3D RENDERING
+// =====================================================================================================================
+
+// ---- 1.1 [3D] Hor+ widescreen projection ----
+// Change: The 3D (match, replays, menus) fills the 16:9 screen with a wider view instead of a stretched 4:3 picture.
+// How:    The view's x scale is multiplied by 0.75 before the projection is built (hook 00EDE2C8, new code at
+//         01092DD0). From the PCSX2 database patch by Arapapa for the Italian version (SLES-50462), ported to this
+//         version's addresses.
+gsaspectratio=16:9
+patch=1,EE,00EDE2C8,word,08424B74 //C6010068
+patch=1,EE,01092DD0,word,3C013F40 //00000000
+patch=1,EE,01092DD4,word,4481F000 //00000000
+patch=1,EE,01092DD8,word,C6010068 //00000000
+patch=1,EE,01092DDC,word,C602006C //00000000
+patch=1,EE,01092DE0,word,461E0843 //00000000
+patch=1,EE,01092DE4,word,E6010068 //00000000
+patch=1,EE,01092DE8,word,083B78B4 //00000000
+
+// =====================================================================================================================
+// SECTION 2 - [UI/HUD] 2D RENDERING (menus and the in-match HUD)
+// =====================================================================================================================
+
+// ---- 2.1 [HUD] "1" player marker stays over the controlled player ----
+// Why:    The marker is placed from the player's projected position, which is already 16:9 (hor+ 3D); the 2D squeeze
+//         below would pull it toward the centre a second time.
+// Change: The marker stays over the controlled player.
+// How:    The marker code reads the projected x (player +524) into f1 just before 00F8F20C; that load of y (player
+//         +528) now calls new code at 000FF140, which sets x = (x - 80) * 4/3 (so the squeeze puts it back over the
+//         player) and loads y in its delay slot. The stored projection (also used by the game's off-screen tests) is
+//         untouched.
+patch=1,EE,000FF140,word,3C013FAA //00000000
+patch=1,EE,000FF144,word,3421AAAB //00000000
+patch=1,EE,000FF148,word,44811000 //00000000
+patch=1,EE,000FF14C,word,46020842 //00000000
+patch=1,EE,000FF150,word,3C0142D5 //00000000
+patch=1,EE,000FF154,word,34215555 //00000000
+patch=1,EE,000FF158,word,44811000 //00000000
+patch=1,EE,000FF15C,word,46020841 //00000000
+patch=1,EE,000FF160,word,03E00008 //00000000
+patch=1,EE,000FF164,word,C6200210 //00000000
+patch=1,EE,00F8F20C,word,0C03FC50 //C6200210
+
+// ---- 2.2 [Other] Clean-up for savestates made with the previous version ----
+// Why:    Savestates keep the game's memory as it was when they were made, including the code of the previous version
+//         of this patch (a squeeze inside the VU1 2D microprogram and its template hook).
+// Change: Savestates made with the previous version show the 2D correctly too.
+// How:    The original words of the previous version's patch addresses are written back.
+patch=1,EE,01054718,word,019D03F9 //019D03F9
+patch=1,EE,01054744,word,000002FF //000002FF
+patch=1,EE,0105474C,word,000002FF //000002FF
+patch=1,EE,01054774,word,019D4228 //019D4228
+patch=1,EE,0105477C,word,019D4A68 //019D4A68
+patch=1,EE,01054784,word,019D52A8 //019D52A8
+patch=1,EE,00F0E6D0,word,44820800 //44820800
+patch=1,EE,00F0E6D4,word,00000000 //00000000
+patch=1,EE,00F0E6F0,word,E561D5F0 //E561D5F0
+patch=1,EE,00F0E720,word,E4E10004 //E4E10004
+patch=1,EE,00F0E730,word,ACE00008 //ACE00008
+patch=1,EE,000FF800,word,00000000
+patch=1,EE,000FF804,word,00000000
+patch=1,EE,000FF808,word,00000000
+patch=1,EE,000FF80C,word,00000000
+patch=1,EE,000FF810,word,00000000
+patch=1,EE,000FF814,word,00000000
+patch=1,EE,000FF818,word,00000000
+
+// ---- 2.3 [UI+HUD] 2D squeeze: each 2D primitive is checked when its draw packet is closed ----
+// Why:    After the hor+ 3D the game still lays out its 2D (menus, text, HUD) for a 4:3 screen, so on a 16:9 screen it
+//         would look stretched.
+// Change: Every 2D primitive is squeezed to 3/4 width around the screen centre (x' = 0.75x + 80 in the 640 px frame),
+//         so the 2D keeps its 4:3 proportions. The rules below keep some primitives wide (menu backgrounds, bars,
+//         transitions) or move them (scoreboard, clock, radar).
+// How:    The PES1 engine builds every 2D draw as a packet of triangles or 2-vertex sprites/lines, with x/y per vertex.
+//         All 12 packet emitters open the packet through 00F0BDF4 and close it through 00F0C4F0. The open hook stores
+//         where the packet starts (000FDF00); the close hook walks the packet just built and measures each primitive
+//         (lowest/highest x and y) for the rules below.
+patch=1,EE,000FE000,word,8F9984D0
+patch=1,EE,000FE004,word,3C180010
+patch=1,EE,000FE008,word,AF19DF00
+patch=1,EE,000FE00C,word,083C2F7F
+patch=1,EE,000FE010,word,24020001
+patch=1,EE,000FE014,word,3C180010
+patch=1,EE,000FE018,word,8F08DF00
+patch=1,EE,000FE01C,word,8F8984D0
+patch=1,EE,000FE020,word,3C0A3F40
+patch=1,EE,000FE024,word,448A0800
+patch=1,EE,000FE028,word,3C0A010A
+patch=1,EE,000FE02C,word,C543D5F0
+patch=1,EE,000FE030,word,3C0A44D8
+patch=1,EE,000FE034,word,448A0000
+patch=1,EE,000FE038,word,460018C1
+patch=1,EE,000FE03C,word,3C0A3E80
+patch=1,EE,000FE040,word,448A0000
+patch=1,EE,000FE044,word,46030002
+patch=1,EE,000FE048,word,3C0A42A0
+patch=1,EE,000FE04C,word,448A1000
+patch=1,EE,000FE050,word,46001081
+patch=1,EE,000FE054,word,3C0A3F00
+patch=1,EE,000FE058,word,448A4000
+patch=1,EE,000FE05C,word,3C0A441F
+patch=1,EE,000FE060,word,354AE000
+patch=1,EE,000FE064,word,448A4800
+patch=1,EE,000FE068,word,3C0A43E0
+patch=1,EE,000FE06C,word,448A5000
+patch=1,EE,000FE070,word,3C0A0122
+patch=1,EE,000FE074,word,8D4A2608
+patch=1,EE,000FE078,word,448A7800
+patch=1,EE,000FE07C,word,46807BE0
+patch=1,EE,000FE080,word,3C0A4280
+patch=1,EE,000FE084,word,448A0000
+patch=1,EE,000FE088,word,46007A81
+patch=1,EE,000FE08C,word,3C0A4000
+patch=1,EE,000FE090,word,448A0000
+patch=1,EE,000FE094,word,46007C01
+patch=1,EE,000FE098,word,3C0A4100
+patch=1,EE,000FE09C,word,448A0000
+patch=1,EE,000FE0A0,word,46007C81
+patch=1,EE,000FE0A4,word,3C0A3F80
+patch=1,EE,000FE0A8,word,448A0000
+patch=1,EE,000FE0AC,word,46007CC0
+patch=1,EE,000FE0B0,word,0109502B
+patch=1,EE,000FE0B4,word,11400158
+patch=1,EE,000FE0B8,word,8D0B0000
+patch=1,EE,000FE0BC,word,000B5702
+patch=1,EE,000FE0C0,word,240C0001
+patch=1,EE,000FE0C4,word,154C0154
+patch=1,EE,000FE0C8,word,316BFFFF
+patch=1,EE,000FE0CC,word,8D0C001C
+patch=1,EE,000FE0D0,word,000C5602
+patch=1,EE,000FE0D4,word,314A006F
+patch=1,EE,000FE0D8,word,2419006C
+patch=1,EE,000FE0DC,word,1559014A
+patch=1,EE,000FE0E0,word,000C6402
+patch=1,EE,000FE0E4,word,318C00FF
+patch=1,EE,000FE0E8,word,000C6082
+patch=1,EE,000FE0EC,word,950D0008
+patch=1,EE,000FE0F0,word,31AD03FF
+patch=1,EE,000FE0F4,word,250E0020
+patch=1,EE,000FE0F8,word,000D5040
+patch=1,EE,000FE0FC,word,114C0004
+patch=1,EE,000FE100,word,240F0002
+patch=1,EE,000FE104,word,014D5021
+patch=1,EE,000FE108,word,154C013F
+patch=1,EE,000FE10C,word,240F0003
+patch=1,EE,000FE110,word,11A0013D
+patch=1,EE,000FE114,word,00000000
+patch=1,EE,000FE118,word,24070000
+patch=1,EE,000FE11C,word,C5C40000
+patch=1,EE,000FE120,word,46002146
+patch=1,EE,000FE124,word,C5C60004
+patch=1,EE,000FE128,word,460031C6
+patch=1,EE,000FE12C,word,25C40040
+patch=1,EE,000FE130,word,25E5FFFF
+patch=1,EE,000FE134,word,C4800000
+patch=1,EE,000FE138,word,46002129
+patch=1,EE,000FE13C,word,46002968
+patch=1,EE,000FE140,word,C4800004
+patch=1,EE,000FE144,word,460031A9
+patch=1,EE,000FE148,word,460039E8
+patch=1,EE,000FE14C,word,24A5FFFF
+patch=1,EE,000FE150,word,14A0FFF8
+patch=1,EE,000FE154,word,24840040
+patch=1,EE,000FE158,word,46032100
+patch=1,EE,000FE15C,word,46032940
+patch=1,EE,000FE160,word,24030000
+
+// ---- 2.4 [UI] Ball pattern backgrounds and menu panels keep their shape ----
+// Why:    The strategy and controller settings screens draw a pattern of footballs over a plain blue background; kept
+//         wide, the balls became ovals. Menu panels open with an animation that briefly reaches the screen edges, and
+//         the menu then keeps a captured picture of that moment as its background.
+// Change: The balls stay round, in the 4:3 area; the blue background fills the 16:9 sides. Panel frames sit exactly
+//         over the panels.
+// How:    Decided by the routine that sent the primitive (its return address, saved at 256(sp)): the ball tiles
+//         (00F61D50) are always squeezed, except tiles drawn beyond the 4:3 screen (x >= 639), which are left off
+//         screen, and pictures from the same routine (at least 448 px tall, or at least 256 px wide, at most 128 px
+//         tall and away from the side edges: the English title screen and its "PRESS ANY BUTTON" sign) stay wide, while
+//         the Konami boot logo keeps its shape; menu panel frames (00FE1504) and fills (00FE122C) are always squeezed,
+//         also while they open, and never moved like the scoreboard or clock.
+patch=1,EE,000FE164,word,8FAA0100
+patch=1,EE,000FE168,word,3C1900F6
+patch=1,EE,000FE16C,word,37391D50
+patch=1,EE,000FE170,word,15590024
+patch=1,EE,000FE174,word,00000000
+patch=1,EE,000FE178,word,46063801
+patch=1,EE,000FE17C,word,3C0A43E0
+patch=1,EE,000FE180,word,448A5800
+patch=1,EE,000FE184,word,460B0034
+patch=1,EE,000FE188,word,45000097
+patch=1,EE,000FE18C,word,00000000
+patch=1,EE,000FE190,word,46042801
+patch=1,EE,000FE194,word,3C0A4380
+patch=1,EE,000FE198,word,448A5800
+patch=1,EE,000FE19C,word,460B0034
+patch=1,EE,000FE1A0,word,45010010
+patch=1,EE,000FE1A4,word,46063801
+patch=1,EE,000FE1A8,word,3C0A4301
+patch=1,EE,000FE1AC,word,448A5800
+patch=1,EE,000FE1B0,word,460B0034
+patch=1,EE,000FE1B4,word,4500000B
+patch=1,EE,000FE1B8,word,00000000
+patch=1,EE,000FE1BC,word,3C0A4100
+patch=1,EE,000FE1C0,word,448A5800
+patch=1,EE,000FE1C4,word,46045834
+patch=1,EE,000FE1C8,word,45000006
+patch=1,EE,000FE1CC,word,00000000
+patch=1,EE,000FE1D0,word,3C0A441E
+patch=1,EE,000FE1D4,word,448A5800
+patch=1,EE,000FE1D8,word,460B2834
+patch=1,EE,000FE1DC,word,45010082
+patch=1,EE,000FE1E0,word,00000000
+patch=1,EE,000FE1E4,word,3C0A441F
+patch=1,EE,000FE1E8,word,354AC000
+patch=1,EE,000FE1EC,word,448A0000
+patch=1,EE,000FE1F0,word,46040034
+patch=1,EE,000FE1F4,word,4501007C
+patch=1,EE,000FE1F8,word,00000000
+patch=1,EE,000FE1FC,word,10000082
+patch=1,EE,000FE200,word,00000000
+patch=1,EE,000FE204,word,3C0B00FE
+patch=1,EE,000FE208,word,356B1504
+patch=1,EE,000FE20C,word,114B0071
+patch=1,EE,000FE210,word,3C0B00FE
+patch=1,EE,000FE214,word,356B122C
+patch=1,EE,000FE218,word,114B006E
+patch=1,EE,000FE21C,word,00000000
+
+// ---- 2.5 [UI] Menu transitions: the captured screen stays wide ----
+// Why:    Screen transitions redraw a capture of the previous screen, which already has the 16:9 layout, as a grid of
+//         64x64 squares. Squeezed, the picture dropped back to 4:3 for a few frames.
+// Change: These squares are not squeezed.
+// How:    Primitives of exactly 64x64 px placed at multiples of 64 are left as they are (and their y is not scaled at
+//         60 Hz: the capture already has the 448-line layout).
+patch=1,EE,000FE220,word,46042801
+patch=1,EE,000FE224,word,3C0A4280
+patch=1,EE,000FE228,word,448A5800
+patch=1,EE,000FE22C,word,460B0032
+patch=1,EE,000FE230,word,4500000D
+patch=1,EE,000FE234,word,46063801
+patch=1,EE,000FE238,word,460B0032
+patch=1,EE,000FE23C,word,4500000A
+patch=1,EE,000FE240,word,00000000
+patch=1,EE,000FE244,word,46002024
+patch=1,EE,000FE248,word,440A0000
+patch=1,EE,000FE24C,word,314A003F
+patch=1,EE,000FE250,word,15400005
+patch=1,EE,000FE254,word,46003024
+patch=1,EE,000FE258,word,440A0000
+patch=1,EE,000FE25C,word,314A003F
+patch=1,EE,000FE260,word,1140005F
+patch=1,EE,000FE264,word,00000000
+
+// ---- 2.6 [UI] Full-width pictures and full-screen fades fill the 16:9 screen ----
+// Why:    Pictures that cover the whole screen (boot-logo white, title picture, bottom bar, fades) would become a 4:3
+//         box with empty sides.
+// Change: They are not squeezed, so they cover the whole 16:9 screen.
+// How:    Primitives reaching within 16 px of both side edges are left wide. Full-screen fades are 9-slice frames
+//         (centre 8..632 x 8..504 plus 8 px borders and corners): the thin pieces in the outer 8 px that touch the top
+//         or bottom edge, or are at least 448 px tall, are left wide too (title -> main menu fade).
+patch=1,EE,000FE268,word,3C0A4180
+patch=1,EE,000FE26C,word,448A0000
+patch=1,EE,000FE270,word,46040034
+patch=1,EE,000FE274,word,45010006
+patch=1,EE,000FE278,word,00000000
+patch=1,EE,000FE27C,word,3C0A441C
+patch=1,EE,000FE280,word,448A0000
+patch=1,EE,000FE284,word,46002834
+patch=1,EE,000FE288,word,45000057
+patch=1,EE,000FE28C,word,00000000
+patch=1,EE,000FE290,word,3C0A4108
+patch=1,EE,000FE294,word,448A0000
+patch=1,EE,000FE298,word,46050034
+patch=1,EE,000FE29C,word,45000007
+patch=1,EE,000FE2A0,word,00000000
+patch=1,EE,000FE2A4,word,3C0A441D
+patch=1,EE,000FE2A8,word,354AE000
+patch=1,EE,000FE2AC,word,448A0000
+patch=1,EE,000FE2B0,word,46002034
+patch=1,EE,000FE2B4,word,4501000B
+patch=1,EE,000FE2B8,word,00000000
+patch=1,EE,000FE2BC,word,46083034
+patch=1,EE,000FE2C0,word,45010049
+patch=1,EE,000FE2C4,word,00000000
+patch=1,EE,000FE2C8,word,46078034
+patch=1,EE,000FE2CC,word,45010046
+patch=1,EE,000FE2D0,word,00000000
+patch=1,EE,000FE2D4,word,46063801
+patch=1,EE,000FE2D8,word,460A0034
+patch=1,EE,000FE2DC,word,45000042
+patch=1,EE,000FE2E0,word,00000000
+
+// ---- 2.7 [UI] Backgrounds, bars and corner bands touching a side edge ----
+// Why:    Menu backgrounds, bars and header bands are drawn up to the 4:3 screen edge; squeezed, they would stop short
+//         of the 16:9 edge.
+// Change: Primitives at least 64 px wide that touch a side edge:
+//         - backgrounds at least 448 px tall are not squeezed (the two-piece menu backgrounds fill 16:9);
+//         - bands anchored to a corner (side edge plus top or bottom edge) whose inner end comes nearer the centre than
+//           100 px, or that reach more than 16 px past the frame edge, are not squeezed, so they line up with the
+//           header and logo baked into the menu background (main-menu header, bottom-right www.konami.com);
+//         - other primitives whose inner end stays 100 px or more from the centre (x <= 220 / x >= 420) are stretched
+//           from the 16:9 edge to their squeezed inner end (team-select line, formation-screen side strips, bars);
+//         - the rest (panels with pictures or text, e.g. the main-menu panel 0..272) keeps its 4:3 shape.
+// How:    The "bottom edge" and "full height" limits follow the screen height H read every frame: H - 2 and H - 64 (510
+//         and 448 at 50 Hz; 446 and 384 at 60 Hz, when the menus, fades and transitions are drawn for 448 lines).
+patch=1,EE,000FE2E4,word,46042801
+patch=1,EE,000FE2E8,word,3C0A4280
+patch=1,EE,000FE2EC,word,448A5800
+patch=1,EE,000FE2F0,word,460B0034
+patch=1,EE,000FE2F4,word,45010044
+patch=1,EE,000FE2F8,word,00000000
+patch=1,EE,000FE2FC,word,46082034
+patch=1,EE,000FE300,word,45010019
+patch=1,EE,000FE304,word,00000000
+patch=1,EE,000FE308,word,46054834
+patch=1,EE,000FE30C,word,4500003E
+patch=1,EE,000FE310,word,00000000
+patch=1,EE,000FE314,word,46063801
+patch=1,EE,000FE318,word,460A0034
+patch=1,EE,000FE31C,word,45000032
+patch=1,EE,000FE320,word,00000000
+patch=1,EE,000FE324,word,3C0A43D2
+patch=1,EE,000FE328,word,448A0000
+patch=1,EE,000FE32C,word,46002034
+patch=1,EE,000FE330,word,45010020
+patch=1,EE,000FE334,word,00000000
+patch=1,EE,000FE338,word,3C0A4424
+patch=1,EE,000FE33C,word,448A0000
+patch=1,EE,000FE340,word,46050034
+patch=1,EE,000FE344,word,4501001B
+patch=1,EE,000FE348,word,00000000
+
+// ---- 2.8 [UI] Pictures split into two pieces keep their shape ----
+// Why:    A 640 px picture drawn as a 512 px and a 128 px piece (the WE6 boot legal text) had its right piece stretched
+//         to the screen edge by the previous rule, so the right side of the text looked stretched.
+// Change: The right piece (x 512..640) is squeezed together with its left piece.
+// How:    A primitive touching the right edge that starts exactly at x 512 is squeezed normally (full-height
+//         backgrounds were already left wide above).
+patch=1,EE,000FE34C,word,3C0A4400
+patch=1,EE,000FE350,word,448A0000
+patch=1,EE,000FE354,word,46002032
+patch=1,EE,000FE358,word,4501002B
+patch=1,EE,000FE35C,word,00000000
+patch=1,EE,000FE360,word,10000029
+patch=1,EE,000FE364,word,24030002
+patch=1,EE,000FE368,word,46054834
+patch=1,EE,000FE36C,word,4501001E
+patch=1,EE,000FE370,word,00000000
+patch=1,EE,000FE374,word,46063801
+patch=1,EE,000FE378,word,460A0034
+patch=1,EE,000FE37C,word,4500001A
+patch=1,EE,000FE380,word,00000000
+patch=1,EE,000FE384,word,3C0A435C
+patch=1,EE,000FE388,word,448A0000
+patch=1,EE,000FE38C,word,46050034
+patch=1,EE,000FE390,word,45010008
+patch=1,EE,000FE394,word,00000000
+patch=1,EE,000FE398,word,3C0AC180
+patch=1,EE,000FE39C,word,448A0000
+patch=1,EE,000FE3A0,word,46002034
+patch=1,EE,000FE3A4,word,45010003
+patch=1,EE,000FE3A8,word,00000000
+patch=1,EE,000FE3AC,word,10000016
+patch=1,EE,000FE3B0,word,24030002
+patch=1,EE,000FE3B4,word,46083034
+patch=1,EE,000FE3B8,word,4501000B
+patch=1,EE,000FE3BC,word,00000000
+patch=1,EE,000FE3C0,word,46078034
+patch=1,EE,000FE3C4,word,45010008
+patch=1,EE,000FE3C8,word,00000000
+patch=1,EE,000FE3CC,word,1000000E
+patch=1,EE,000FE3D0,word,00000000
+patch=1,EE,000FE3D4,word,44806000
+patch=1,EE,000FE3D8,word,10000067
+patch=1,EE,000FE3DC,word,24030000
+patch=1,EE,000FE3E0,word,10000001
+patch=1,EE,000FE3E4,word,24070001
+patch=1,EE,000FE3E8,word,24030001
+patch=1,EE,000FE3EC,word,46123834
+patch=1,EE,000FE3F0,word,45010005
+patch=1,EE,000FE3F4,word,00000000
+patch=1,EE,000FE3F8,word,46079834
+patch=1,EE,000FE3FC,word,45010002
+patch=1,EE,000FE400,word,00000000
+patch=1,EE,000FE404,word,24070001
+
+// ---- 2.9 [HUD] Side radar of the vertical cameras moves out ----
+// Why:    The scoreboard and clock move toward the corners (next rule); the radar on the right side of the vertical
+//         cameras moves out with them so the HUD uses the 16:9 width.
+// Change: The radar box and its dots move 56 px right.
+// How:    The radar box (exactly x 498..606, y 194..320) is drawn first, then each dot in its own packet. The box sets
+//         a flag (000FDF08); while it is set, squeezed primitives inside x 488..616 / y 184..331 (dots may overhang the
+//         box) move 56 px right, and the first primitive outside clears it (in the PES1 engine the bottom nameplates,
+//         drawn between the box and the dots, entirely below y 440, do not). The formation screen draws in the same
+//         area but never right after that exact box.
+patch=1,EE,000FE408,word,44806000
+patch=1,EE,000FE40C,word,1460005A
+patch=1,EE,000FE410,word,00000000
+patch=1,EE,000FE414,word,3C0A43F9
+patch=1,EE,000FE418,word,448A0000
+patch=1,EE,000FE41C,word,46002032
+patch=1,EE,000FE420,word,45000013
+patch=1,EE,000FE424,word,00000000
+patch=1,EE,000FE428,word,3C0A4417
+patch=1,EE,000FE42C,word,354A8000
+patch=1,EE,000FE430,word,448A0000
+patch=1,EE,000FE434,word,46002832
+patch=1,EE,000FE438,word,4500000D
+patch=1,EE,000FE43C,word,00000000
+patch=1,EE,000FE440,word,3C0A4342
+patch=1,EE,000FE444,word,448A0000
+patch=1,EE,000FE448,word,46003032
+patch=1,EE,000FE44C,word,45000008
+patch=1,EE,000FE450,word,00000000
+patch=1,EE,000FE454,word,3C0A43A0
+patch=1,EE,000FE458,word,448A0000
+patch=1,EE,000FE45C,word,46003832
+patch=1,EE,000FE460,word,45000003
+patch=1,EE,000FE464,word,240A0001
+patch=1,EE,000FE468,word,10000019
+patch=1,EE,000FE46C,word,AF0ADF08
+patch=1,EE,000FE470,word,8F0ADF08
+patch=1,EE,000FE474,word,11400020
+patch=1,EE,000FE478,word,00000000
+patch=1,EE,000FE47C,word,3C0A43F4
+patch=1,EE,000FE480,word,448A0000
+patch=1,EE,000FE484,word,46002034
+patch=1,EE,000FE488,word,45010015
+patch=1,EE,000FE48C,word,00000000
+patch=1,EE,000FE490,word,3C0A441A
+patch=1,EE,000FE494,word,448A0000
+patch=1,EE,000FE498,word,46050034
+patch=1,EE,000FE49C,word,45010010
+patch=1,EE,000FE4A0,word,00000000
+patch=1,EE,000FE4A4,word,3C0A4338
+patch=1,EE,000FE4A8,word,448A0000
+patch=1,EE,000FE4AC,word,46003034
+patch=1,EE,000FE4B0,word,4501000B
+patch=1,EE,000FE4B4,word,00000000
+patch=1,EE,000FE4B8,word,3C0A43A5
+patch=1,EE,000FE4BC,word,354A8000
+patch=1,EE,000FE4C0,word,448A0000
+patch=1,EE,000FE4C4,word,46070034
+patch=1,EE,000FE4C8,word,45010005
+patch=1,EE,000FE4CC,word,00000000
+patch=1,EE,000FE4D0,word,3C0A4260
+patch=1,EE,000FE4D4,word,448A6000
+patch=1,EE,000FE4D8,word,10000027
+patch=1,EE,000FE4DC,word,00000000
+patch=1,EE,000FE4E0,word,3C0A43DC
+patch=1,EE,000FE4E4,word,448A0000
+patch=1,EE,000FE4E8,word,46003034
+patch=1,EE,000FE4EC,word,45000002
+patch=1,EE,000FE4F0,word,00000000
+patch=1,EE,000FE4F4,word,AF00DF08
+
+// ---- 2.10 [HUD] Scoreboard and clock move toward the corners ----
+// Why:    Squeezed to 4:3, the scoreboard and clock would sit far from the corners of the 16:9 screen.
+// Change: The scoreboard (flags and score, top left) moves 62 px left and the clock (top right) 52 px right.
+// How:    Squeezed primitives entirely inside y 24..48 and at least 12 px tall move: x <= 200 (scoreboard, x 56..158;
+//         with a two-digit score its second flag reaches x 174) to the left, x >= 500 (clock, x 566..612) to the right.
+//         The 12 px minimum keeps the 8 px frame pieces of the edit-mode team selector (y 34..42) in place; the match
+//         settings screen's top-left text (y 20..40) is outside the band.
+patch=1,EE,000FE4F8,word,3C0A41C0
+patch=1,EE,000FE4FC,word,448A0000
+patch=1,EE,000FE500,word,46003034
+patch=1,EE,000FE504,word,4501001C
+patch=1,EE,000FE508,word,00000000
+patch=1,EE,000FE50C,word,3C0A4240
+patch=1,EE,000FE510,word,448A0000
+patch=1,EE,000FE514,word,46070034
+patch=1,EE,000FE518,word,45010017
+patch=1,EE,000FE51C,word,00000000
+patch=1,EE,000FE520,word,46063801
+patch=1,EE,000FE524,word,3C0A4140
+patch=1,EE,000FE528,word,448A5800
+patch=1,EE,000FE52C,word,460B0034
+patch=1,EE,000FE530,word,45010011
+patch=1,EE,000FE534,word,00000000
+patch=1,EE,000FE538,word,3C0A4348
+patch=1,EE,000FE53C,word,448A0000
+patch=1,EE,000FE540,word,46050034
+patch=1,EE,000FE544,word,45010005
+patch=1,EE,000FE548,word,00000000
+patch=1,EE,000FE54C,word,3C0AC278
+patch=1,EE,000FE550,word,448A6000
+patch=1,EE,000FE554,word,10000008
+patch=1,EE,000FE558,word,00000000
+patch=1,EE,000FE55C,word,3C0A43FA
+patch=1,EE,000FE560,word,448A0000
+patch=1,EE,000FE564,word,46002034
+patch=1,EE,000FE568,word,45010003
+patch=1,EE,000FE56C,word,00000000
+patch=1,EE,000FE570,word,3C0A4250
+patch=1,EE,000FE574,word,448A6000
+
+// ---- 2.11 [UI+HUD] The squeeze applied to each vertex ----
+// Change: Each vertex gets x' = 0.75x + 80 (plus the scoreboard, clock or radar move). Primitives kept wide are left
+//         alone; for stretched bars only the inner end is squeezed (vertices at or beyond the frame edges keep their
+//         place). With the 60 Hz patch the game draws 448 lines instead of 512, so every 2D vertex's y is also scaled
+//         by screen height / 512 (read from 01222608), so the PAL layout fits the 448-line screen. Pieces kept wide
+//         whose bottom is at the real screen bottom (fades and backgrounds the game sizes from the screen height) are
+//         not scaled again.
+patch=1,EE,000FE578,word,01C02025
+patch=1,EE,000FE57C,word,01E02825
+patch=1,EE,000FE580,word,3C0A0122
+patch=1,EE,000FE584,word,8D4A2608
+patch=1,EE,000FE588,word,448A7000
+patch=1,EE,000FE58C,word,468073A0
+patch=1,EE,000FE590,word,3C0A3B00
+patch=1,EE,000FE594,word,448A6800
+patch=1,EE,000FE598,word,460D7382
+patch=1,EE,000FE59C,word,14E00003
+patch=1,EE,000FE5A0,word,C48D0004
+patch=1,EE,000FE5A4,word,460E6B42
+patch=1,EE,000FE5A8,word,E48D0004
+patch=1,EE,000FE5AC,word,C4800000
+patch=1,EE,000FE5B0,word,240A0001
+patch=1,EE,000FE5B4,word,106A000E
+patch=1,EE,000FE5B8,word,00000000
+patch=1,EE,000FE5BC,word,10600008
+patch=1,EE,000FE5C0,word,00000000
+patch=1,EE,000FE5C4,word,460302C0
+patch=1,EE,000FE5C8,word,46085834
+patch=1,EE,000FE5CC,word,45010008
+patch=1,EE,000FE5D0,word,00000000
+patch=1,EE,000FE5D4,word,460B4834
+patch=1,EE,000FE5D8,word,45010005
+patch=1,EE,000FE5DC,word,00000000
+patch=1,EE,000FE5E0,word,46010002
+patch=1,EE,000FE5E4,word,46020000
+patch=1,EE,000FE5E8,word,460C0000
+patch=1,EE,000FE5EC,word,E4800000
+patch=1,EE,000FE5F0,word,24A5FFFF
+patch=1,EE,000FE5F4,word,14A0FFE9
+patch=1,EE,000FE5F8,word,24840040
+patch=1,EE,000FE5FC,word,00807025
+patch=1,EE,000FE600,word,1000FEC3
+patch=1,EE,000FE604,word,25ADFFFF
+patch=1,EE,000FE608,word,000B5900
+patch=1,EE,000FE60C,word,010B4021
+patch=1,EE,000FE610,word,1000FEA7
+patch=1,EE,000FE614,word,25080010
+patch=1,EE,000FE618,word,083C313E
+patch=1,EE,000FE61C,word,27BDFFD0
+
+// ---- 2.12 [UI+HUD] Hooks that run the 2D code ----
+// How:    00F0BDF4 (packet open) jumps to 000FE000; 00F0C4F0 (packet close) jumps to 000FE014. Both return to the game
+//         after their own work.
+patch=1,EE,00F0BDF4,word,0803F800 //24020001
+patch=1,EE,00F0C4F0,word,0803F805 //27BDFFD0
+
+// =====================================================================================================================
+// SECTION 3 - [Other] 60 Hz (OPTIONAL; video mode, not a rendering fix)
+// =====================================================================================================================
+
+// ---- 3.1 [Other] NTSC 640x448 display mode ----
+// Change: The game boots in the 640x448 60 Hz mode of its NTSC versions.
+// How:    The boot code (00F27C30) picks the display mode from the 88-entry table at 0109C780 (0-43 PAL 256/512 lines,
+//         44-87 NTSC 224/448; the same table as PES2): PAL asks for 38 (640x512), now 82 (640x448) (00F27C78). The
+//         screen height kept at 01222608 becomes 448 instead of 512 (00F27C14). The game recomputes the 2D view offset,
+//         the 3D view and the GS display by itself.
+patch=1,EE,00F27C78,word,24040052 //24040026
+patch=1,EE,00F27C14,word,240201C0 //24020200
+
+// ---- 3.2 [HUD] "1" player marker stays on the player at 60 Hz ----
+// Why:    The widescreen patch scales every 2D vertex's y by screen height / 512 so the PAL layout fits 448 lines. The
+//         player markers are placed from each player's projected screen position, which the projection already works
+//         out in real 448-line pixels, so they would be scaled twice and float above the player.
+// Change: The "1" marker stays on the player.
+// How:    The projection adds up the player's y at 00F2B22C and stores it (player +528; x is +524) at 00F2B230; the add
+//         now calls new code at 000FF100, which does the add, then stores y * 512/448 (the store at 00F2B230 runs
+//         first, in the call's delay slot, and is overwritten), so after the widescreen patch's 448/512 scale the
+//         marker is on the player.
+patch=1,EE,000FF100,word,46000800
+patch=1,EE,000FF104,word,3C010010
+patch=1,EE,000FF108,word,E421F13C
+patch=1,EE,000FF10C,word,46000786
+patch=1,EE,000FF110,word,00000000
+patch=1,EE,000FF114,word,00000000
+patch=1,EE,000FF118,word,3C013F92
+patch=1,EE,000FF11C,word,34214925
+patch=1,EE,000FF120,word,44810800
+patch=1,EE,000FF124,word,4601F782
+patch=1,EE,000FF128,word,3C010010
+patch=1,EE,000FF12C,word,C421F13C
+patch=1,EE,000FF130,word,03E00008
+patch=1,EE,000FF134,word,E61E0210
+patch=1,EE,00F2B22C,word,0C03FC40 //46000800
+patch=1,EE,00F2B230,word,E6000210 //E6000210 (original; restores savestates made with a first test build that hooked this store)
+
+// ---- 3.3 [Other] The intro movie plays at 50 Hz, the rest of the game at 60 Hz ----
+// Why:    The movie player resets the GS for its 640x512 picture with PAL timing (sceGsResetGraph 00E6B2E8 with mode
+//         3). The game never sets NTSC again afterwards, so the title screen, the menus and the matches would run at 50
+//         Hz with the 448-line picture.
+// Change: The movie keeps its own 50 Hz 640x512 picture; when it ends, the game goes back to 60 Hz.
+// How:    Part 1: sceGsResetGraph (00E6B2E8) jumps to 000FF180, which notes a PAL reset in the flag 000FF27C, runs the
+//         two instructions it replaced and jumps back to 00E6B2F0.
+//         Part 2: sceGsPutDispEnv (00E6B760, which writes the display registers every frame from the vblank interrupt)
+//                 jumps to 000FF280. When the flag is 1 and the display written is less than 500 lines high (the game's
+//                 own 448-line display after the movie), it sets the flag to 2.
+//         Part 3: the 2D packet open routine (00F0BC40, main thread, every frame) jumps to 000FF300. When the flag is 2
+//                 it clears it and calls SetGsCrt(1, 2 = NTSC, 0) (00E6CEA0), as at boot (the syscall cannot run inside
+//                 the interrupt); then it runs the two instructions it replaced and jumps back to 00F0BC48.
+// Part:   1 - PAL reset flag
+patch=1,EE,000FF180,word,24080003
+patch=1,EE,000FF184,word,14C80003
+patch=1,EE,000FF188,word,3C080010
+patch=1,EE,000FF18C,word,24090001
+patch=1,EE,000FF190,word,AD09F27C
+patch=1,EE,000FF194,word,27BDFFB0
+patch=1,EE,000FF198,word,00042400
+patch=1,EE,000FF19C,word,0839ACBC
+patch=1,EE,000FF1A0,word,00000000
+patch=1,EE,00E6B2E8,word,0803FC60 //27BDFFB0
+patch=1,EE,00E6B2EC,word,00000000 //00042400
+// Part:   2 - the game's display is back after the movie
+patch=1,EE,000FF280,word,3C0A0010
+patch=1,EE,000FF284,word,8D4BF27C
+patch=1,EE,000FF288,word,240C0001
+patch=1,EE,000FF28C,word,156C0008
+patch=1,EE,000FF290,word,00000000
+patch=1,EE,000FF294,word,8C8C001C
+patch=1,EE,000FF298,word,000C6302
+patch=1,EE,000FF29C,word,318C07FF
+patch=1,EE,000FF2A0,word,298D01F4
+patch=1,EE,000FF2A4,word,11A00002
+patch=1,EE,000FF2A8,word,240C0002
+patch=1,EE,000FF2AC,word,AD4CF27C
+patch=1,EE,000FF2B0,word,27BDFFE0
+patch=1,EE,000FF2B4,word,FFB00000
+patch=1,EE,000FF2B8,word,0839ADDA
+patch=1,EE,000FF2BC,word,00000000
+patch=1,EE,00E6B760,word,0803FCA0 //27BDFFE0
+patch=1,EE,00E6B764,word,00000000 //FFB00000
+// Part:   3 - back to NTSC (main thread)
+patch=1,EE,000FF300,word,3C0A0010
+patch=1,EE,000FF304,word,8D4BF27C
+patch=1,EE,000FF308,word,240C0002
+patch=1,EE,000FF30C,word,156C0014
+patch=1,EE,000FF310,word,00000000
+patch=1,EE,000FF314,word,AD40F27C
+patch=1,EE,000FF318,word,27BDFFD0
+patch=1,EE,000FF31C,word,AFBF0000
+patch=1,EE,000FF320,word,AFA40004
+patch=1,EE,000FF324,word,AFA50008
+patch=1,EE,000FF328,word,AFA6000C
+patch=1,EE,000FF32C,word,AFA70010
+patch=1,EE,000FF330,word,AFA80014
+patch=1,EE,000FF334,word,24040001
+patch=1,EE,000FF338,word,24050002
+patch=1,EE,000FF33C,word,0C39B3A8
+patch=1,EE,000FF340,word,24060000
+patch=1,EE,000FF344,word,8FBF0000
+patch=1,EE,000FF348,word,8FA40004
+patch=1,EE,000FF34C,word,8FA50008
+patch=1,EE,000FF350,word,8FA6000C
+patch=1,EE,000FF354,word,8FA70010
+patch=1,EE,000FF358,word,8FA80014
+patch=1,EE,000FF35C,word,27BD0030
+patch=1,EE,000FF360,word,24C2000F
+patch=1,EE,000FF364,word,00A62818
+patch=1,EE,000FF368,word,083C2F12
+patch=1,EE,000FF36C,word,00000000
+patch=1,EE,00F0BC40,word,0803FCC0 //24C2000F
+patch=1,EE,00F0BC44,word,00000000 //00A62818
+
+// =====================================================================================================================
+// SECTION 4 - [3D] BROADCASTING CAMERA (OPTIONAL)
+// =====================================================================================================================
+
+// ---- 4.1 [3D] TV1, TV2 and TV3 zoom out 31% ----
+// Why:    On the wider 16:9 screen the TV cameras still frame the play as tightly as on 4:3; zooming out shows more of
+//         the pitch around the ball.
+// Change: The TV1, TV2 and TV3 views are 31% wider; the other camera types keep their view.
+// How:    The camera type is byte +0x50 of the camera object [gp-31064] (0121C680): 4 TV1, 5 TV2, 6 TV3 (the same
+//         numbering as PES2). The PES1 engine has no focal length: 00F326C0 and 00F32730 set the view scale (bigger =
+//         wider view) to 0.7 + zoom (camera +0x5C). Both now call new code at 000FF200 (hooks 00F326F4-00F32704 and
+//         00F32770-00F32780) that multiplies the scale by 1.31 for types 4-6. A third routine, 00F332C4, computes the
+//         scale the same way every frame while the pause menu is open; it calls the same code (hook 00F332F0-00F33300),
+//         so the match behind the pause menu keeps the zoom-out.
+patch=1,EE,000FF200,word,46011040
+patch=1,EE,000FF204,word,90680050
+patch=1,EE,000FF208,word,2508FFFC
+patch=1,EE,000FF20C,word,2D080003
+patch=1,EE,000FF210,word,11000005
+patch=1,EE,000FF214,word,00000000
+patch=1,EE,000FF218,word,3C083FA7
+patch=1,EE,000FF21C,word,3508AE14
+patch=1,EE,000FF220,word,44882000
+patch=1,EE,000FF224,word,46040842
+patch=1,EE,000FF228,word,03E00008
+patch=1,EE,000FF22C,word,00000000
+patch=1,EE,00F326F4,word,0C03FC80 //46011040
+patch=1,EE,00F326F8,word,00000000 //E7A10018
+patch=1,EE,00F326FC,word,E7A10018 //C461005C
+patch=1,EE,00F32700,word,46000803 //46011040
+patch=1,EE,00F32704,word,00000000 //46000803
+patch=1,EE,00F32770,word,0C03FC80 //46011040
+patch=1,EE,00F32774,word,00000000 //E7A10018
+patch=1,EE,00F32778,word,E7A10018 //C461005C
+patch=1,EE,00F3277C,word,46000803 //46011040
+patch=1,EE,00F32780,word,00000000 //46000803
+patch=1,EE,00F332F0,word,0C03FC80 //46011040
+patch=1,EE,00F332F4,word,00000000 //E7A10038
+patch=1,EE,00F332F8,word,E7A10038 //C461005C
+patch=1,EE,00F332FC,word,46000803 //46011040
+patch=1,EE,00F33300,word,00000000 //46000803
+
+// ---- 4.2 [3D] TV1, TV2 and TV3 camera 25% higher ----
+// Why:    A wider view from the same height looks flatter, so the camera is raised too (the same amount as in PES4 and
+//         later).
+// Change: The TV1, TV2 and TV3 cameras are 25% higher.
+// How:    The view setup (00F38090) reads the camera eye height once per frame; that load (00F380C8) now calls new code
+//         at 000FF240 that multiplies it by 1.25 for types 4-6. The camera object itself is left alone (the game eases
+//         the eye toward its target each frame).
+patch=1,EE,000FF240,word,C4850004
+patch=1,EE,000FF244,word,8F8886A8
+patch=1,EE,000FF248,word,91080050
+patch=1,EE,000FF24C,word,2508FFFC
+patch=1,EE,000FF250,word,2D080003
+patch=1,EE,000FF254,word,11000005
+patch=1,EE,000FF258,word,00000000
+patch=1,EE,000FF25C,word,3C083FA0
+patch=1,EE,000FF260,word,35080000
+patch=1,EE,000FF264,word,44883000
+patch=1,EE,000FF268,word,46062942
+patch=1,EE,000FF26C,word,03E00008
+patch=1,EE,000FF270,word,00000000
+patch=1,EE,00F380C8,word,0C03FA00 //C4850004
+
+// ---- 4.3 [3D] The zoom-out also applies when a match switches to a TV camera ----
+// Why:    The game recomputes the view scale only when the camera zoom value changes. A match starts on the kick-off
+//         camera and then switches to the TV camera with the same zoom value, so the zoom-out above (which depends on
+//         the camera type) was not applied until the camera was changed in the pause menu.
+// Change: The zoom-out is applied as soon as the camera becomes a TV camera, stays after the pause menu, and is removed
+//         when the camera stops being one.
+// How:    The per-frame eye-height load (00F380C8) now calls new code at 000FE800 first. While the camera type is 4-6
+//         it calls the view-scale setter 00F326C0 (camera [gp-31064]) every frame, because the pause menu resets the
+//         view scale without changing the camera type; when the camera stops being a TV camera (last value kept in
+//         000FE7FC) it calls it once more to restore the normal view. Every register the view builder still uses is
+//         kept, then the height code at 000FF240 runs. Based on the PES2 camera patch.
+patch=1,EE,000FE800,word,27BDFF10
+patch=1,EE,000FE804,word,AFBF0000
+patch=1,EE,000FE808,word,FFA10008
+patch=1,EE,000FE80C,word,FFA20010
+patch=1,EE,000FE810,word,FFA30018
+patch=1,EE,000FE814,word,FFA40020
+patch=1,EE,000FE818,word,FFA50028
+patch=1,EE,000FE81C,word,FFA60030
+patch=1,EE,000FE820,word,FFA70038
+patch=1,EE,000FE824,word,FFA80040
+patch=1,EE,000FE828,word,FFA90048
+patch=1,EE,000FE82C,word,FFAA0050
+patch=1,EE,000FE830,word,FFAB0058
+patch=1,EE,000FE834,word,FFAC0060
+patch=1,EE,000FE838,word,FFAD0068
+patch=1,EE,000FE83C,word,FFAE0070
+patch=1,EE,000FE840,word,FFAF0078
+patch=1,EE,000FE844,word,FFB80080
+patch=1,EE,000FE848,word,FFB90088
+patch=1,EE,000FE84C,word,E7A00098
+patch=1,EE,000FE850,word,E7A1009C
+patch=1,EE,000FE854,word,E7A200A0
+patch=1,EE,000FE858,word,E7A300A4
+patch=1,EE,000FE85C,word,E7A400A8
+patch=1,EE,000FE860,word,E7A500AC
+patch=1,EE,000FE864,word,E7A600B0
+patch=1,EE,000FE868,word,E7A700B4
+patch=1,EE,000FE86C,word,E7A800B8
+patch=1,EE,000FE870,word,E7A900BC
+patch=1,EE,000FE874,word,E7AA00C0
+patch=1,EE,000FE878,word,E7AB00C4
+patch=1,EE,000FE87C,word,E7AC00C8
+patch=1,EE,000FE880,word,E7AD00CC
+patch=1,EE,000FE884,word,E7AE00D0
+patch=1,EE,000FE888,word,E7AF00D4
+patch=1,EE,000FE88C,word,E7B000D8
+patch=1,EE,000FE890,word,E7B100DC
+patch=1,EE,000FE894,word,E7B200E0
+patch=1,EE,000FE898,word,E7B300E4
+patch=1,EE,000FE89C,word,8F8886A8
+patch=1,EE,000FE8A0,word,91080050
+patch=1,EE,000FE8A4,word,2508FFFC
+patch=1,EE,000FE8A8,word,2D080003
+patch=1,EE,000FE8AC,word,25080001
+patch=1,EE,000FE8B0,word,3C090010
+patch=1,EE,000FE8B4,word,8D2AE7FC
+patch=1,EE,000FE8B8,word,AD28E7FC
+patch=1,EE,000FE8BC,word,240B0002
+patch=1,EE,000FE8C0,word,110B0003
+patch=1,EE,000FE8C4,word,00000000
+patch=1,EE,000FE8C8,word,110A0003
+patch=1,EE,000FE8CC,word,00000000
+patch=1,EE,000FE8D0,word,0C3CC9B0
+patch=1,EE,000FE8D4,word,00000000
+patch=1,EE,000FE8D8,word,DFA10008
+patch=1,EE,000FE8DC,word,DFA20010
+patch=1,EE,000FE8E0,word,DFA30018
+patch=1,EE,000FE8E4,word,DFA40020
+patch=1,EE,000FE8E8,word,DFA50028
+patch=1,EE,000FE8EC,word,DFA60030
+patch=1,EE,000FE8F0,word,DFA70038
+patch=1,EE,000FE8F4,word,DFA80040
+patch=1,EE,000FE8F8,word,DFA90048
+patch=1,EE,000FE8FC,word,DFAA0050
+patch=1,EE,000FE900,word,DFAB0058
+patch=1,EE,000FE904,word,DFAC0060
+patch=1,EE,000FE908,word,DFAD0068
+patch=1,EE,000FE90C,word,DFAE0070
+patch=1,EE,000FE910,word,DFAF0078
+patch=1,EE,000FE914,word,DFB80080
+patch=1,EE,000FE918,word,DFB90088
+patch=1,EE,000FE91C,word,C7A00098
+patch=1,EE,000FE920,word,C7A1009C
+patch=1,EE,000FE924,word,C7A200A0
+patch=1,EE,000FE928,word,C7A300A4
+patch=1,EE,000FE92C,word,C7A400A8
+patch=1,EE,000FE930,word,C7A500AC
+patch=1,EE,000FE934,word,C7A600B0
+patch=1,EE,000FE938,word,C7A700B4
+patch=1,EE,000FE93C,word,C7A800B8
+patch=1,EE,000FE940,word,C7A900BC
+patch=1,EE,000FE944,word,C7AA00C0
+patch=1,EE,000FE948,word,C7AB00C4
+patch=1,EE,000FE94C,word,C7AC00C8
+patch=1,EE,000FE950,word,C7AD00CC
+patch=1,EE,000FE954,word,C7AE00D0
+patch=1,EE,000FE958,word,C7AF00D4
+patch=1,EE,000FE95C,word,C7B000D8
+patch=1,EE,000FE960,word,C7B100DC
+patch=1,EE,000FE964,word,C7B200E0
+patch=1,EE,000FE968,word,C7B300E4
+patch=1,EE,000FE96C,word,8FBF0000
+patch=1,EE,000FE970,word,27BD00F0
+patch=1,EE,000FE974,word,0803FC90
+patch=1,EE,000FE978,word,00000000
+
+// ---- 4.4 [Other] Clean-up for savestates made with a test version ----
+// Why:    A test version of this patch hooked the projection builder at 00EDE2D0; savestates keep that hook in the
+//         game's memory, and with this version it doubled the zoom-out while the pause menu was open.
+// Change: Savestates made with that test version show the TV cameras correctly.
+// How:    The original instruction is written back at 00EDE2D0.
+patch=1,EE,00EDE2D0,word,46010043 //46010043
+

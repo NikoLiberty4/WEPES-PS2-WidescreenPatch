@@ -1,0 +1,27 @@
+gametitle=X
+comment=X
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The game boots in NTSC (60 Hz) and the PAL/NTSC video-mode selector is skipped (never shown).
+// Type:         [Other] video mode; not a rendering fix.
+// Use with:     any of the other pnaches, or on its own.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and How (technical details). Lines ending in //XXXXXXXX show the original value at that address; the routine at 000FFC00 and the stub at 000FFC88 are new code placed in unused memory.
+//
+// CONTENTS
+
+[Always 60 Hz (NTSC)]
+author=NikoLiberty4
+description=X
+
+// ---- [Other] The video-mode selector is skipped ----
+// Why:    The PAL versions ask for PAL or NTSC at every boot.
+// Change: The selector is never shown; the screen stays black until the game starts.
+// How:    The main loop's per-frame call at 00120A88 now goes through a check at 000FFC00. While the selector overlay is loaded (recognised by two of its instructions) and is starting up or waiting for input (its state below 3), the check moves the selector straight on as if a choice had been made.
+@@ P 1-35 @@
+
+// ---- [Other] The game boots in NTSC ----
+// Change: The video setting is NTSC (60 Hz) from boot.
+// How:    The boot call at 0011FD68 goes through a stub at 000FFC88 that sets a0 = 0 (NTSC) before the original call.
+@@ P 36-38 @@

@@ -1,0 +1,505 @@
+gametitle=World Soccer Winning Eleven 6 International [SLUS-20623] (U) CRC 59D4DF34
+comment=16:9 widescreen: 3D hor+, 2D kept at 4:3 proportions, menu backgrounds and bars filling the 16:9 screen (port of the PES2 patch; this US release already runs at 60 Hz)
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: Port of the PES2 patch (this US release already runs at 60 Hz). The 3D fills the 16:9 screen; menus,
+//               boot screens and backgrounds reach the screen edges; the HUD, text and icons keep their 4:3
+//               proportions; the scoreboard, clock and vertical-camera radar move toward the corners.
+// Optional:     SLUS-20623_59D4DF34_camera.pnach (Broadcasting camera).
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and
+//               How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses
+//               000C0000-000C001B and 000FDF00-000FFFFF are unused memory that holds the new code.
+// Tags:         [3D] 3D rendering, [UI] menus and boot screens, [HUD] in-match overlay, [UI+HUD] code shared by both.
+//
+// CONTENTS
+//   Section 1 - [3D] 3D RENDERING
+//     1.1 [3D] Hor+ widescreen projection
+//   Section 2 - [UI/HUD] 2D RENDERING (menus, boot screens and the in-match HUD)
+//     2.1 [HUD] "1" player marker stays over the controlled player
+//     2.2 [UI+HUD] 2D squeeze: each 2D primitive is checked when its draw packet is closed
+//     2.3 [UI] Menu transitions: the captured screen stays wide
+//     2.4 [UI] Full-width pictures and full-screen fades fill the 16:9 screen
+//     2.5 [UI] Backgrounds, bars and corner bands touching a side edge
+//     2.6 [UI] Pictures split into two pieces keep their shape
+//     2.7 [HUD] Side radar of the vertical cameras moves out
+//     2.8 [HUD] Scoreboard and clock move toward the corners
+//     2.9 [UI+HUD] The squeeze applied to each vertex
+//     2.10 [UI+HUD] Hooks that run the 2D code
+
+// =====================================================================================================================
+// SECTION 1 - [3D] 3D RENDERING
+// =====================================================================================================================
+
+// ---- 1.1 [3D] Hor+ widescreen projection ----
+// Change: The 3D (match, replays, menus) fills the 16:9 screen with a wider view instead of a stretched 4:3 picture.
+// How:    The view's x scale is multiplied by 0.75 before the projection is built (hook 0152B0B8, new code at
+//         000C0000), as in the PES2 patch.
+gsaspectratio=16:9
+patch=1,EE,0152B0B8,word,08030000 //C6010068
+patch=1,EE,000C0000,word,3C013F40 //00000000
+patch=1,EE,000C0004,word,4481F000 //00000000
+patch=1,EE,000C0008,word,C6010068 //00000000
+patch=1,EE,000C000C,word,C602006C //00000000
+patch=1,EE,000C0010,word,461E0843 //00000000
+patch=1,EE,000C0014,word,E6010068 //00000000
+patch=1,EE,000C0018,word,0854AC30 //00000000
+
+// =====================================================================================================================
+// SECTION 2 - [UI/HUD] 2D RENDERING (menus, boot screens and the in-match HUD)
+// =====================================================================================================================
+
+// ---- 2.1 [HUD] "1" player marker stays over the controlled player ----
+// Why:    The marker is placed from the player's projected position (+668), which is already 16:9 (hor+ 3D); the 2D
+//         squeeze below would pull it toward the centre a second time.
+// Change: The marker stays over the controlled player.
+// How:    The marker code reads the projected x at 015CAD4C; the hook at 015CAD50 (new code at 000FF140) unsqueezes it
+//         there, x = (x - 80) * 4/3, so the squeeze puts it back over the player.
+patch=1,EE,000FF140,word,3C013FAA //00000000
+patch=1,EE,000FF144,word,3421AAAB //00000000
+patch=1,EE,000FF148,word,44811000 //00000000
+patch=1,EE,000FF14C,word,46020842 //00000000
+patch=1,EE,000FF150,word,3C0142D5 //00000000
+patch=1,EE,000FF154,word,34215555 //00000000
+patch=1,EE,000FF158,word,44811000 //00000000
+patch=1,EE,000FF15C,word,46020841 //00000000
+patch=1,EE,000FF160,word,03E00008 //00000000
+patch=1,EE,000FF164,word,24030001 //00000000
+patch=1,EE,015CAD50,word,0C03FC50 //24030001
+
+// ---- 2.2 [UI+HUD] 2D squeeze: each 2D primitive is checked when its draw packet is closed ----
+// Why:    After the hor+ 3D the game still lays out its 2D (menus, text, HUD) for a 4:3 screen, so on a 16:9 screen it
+//         would look stretched.
+// Change: Every 2D primitive is squeezed to 3/4 width around the screen centre (x' = 0.75x + 80 in the 640 px frame),
+//         so the 2D keeps its 4:3 proportions. The rules below keep some primitives wide (menu backgrounds, bars,
+//         transitions) or move them (scoreboard, clock, radar).
+// How:    The PES1 engine builds every 2D draw as a packet of triangles or 2-vertex sprites/lines, with x/y per vertex.
+//         All 12 packet emitters open the packet through 01556C14 and close it through 01557310. The open hook stores
+//         where the packet starts (000FDF00); the close hook walks the packet just built and measures each primitive
+//         (lowest/highest x and y) for the rules below.
+patch=1,EE,000FE000,word,8F998480
+patch=1,EE,000FE004,word,3C180010
+patch=1,EE,000FE008,word,AF19DF00
+patch=1,EE,000FE00C,word,08555B07
+patch=1,EE,000FE010,word,24020001
+patch=1,EE,000FE014,word,3C180010
+patch=1,EE,000FE018,word,8F08DF00
+patch=1,EE,000FE01C,word,8F898480
+patch=1,EE,000FE020,word,3C0A3F40
+patch=1,EE,000FE024,word,448A0800
+patch=1,EE,000FE028,word,3C0A017A
+patch=1,EE,000FE02C,word,C543C3F0
+patch=1,EE,000FE030,word,3C0A44D8
+patch=1,EE,000FE034,word,448A0000
+patch=1,EE,000FE038,word,460018C1
+patch=1,EE,000FE03C,word,3C0A3E80
+patch=1,EE,000FE040,word,448A0000
+patch=1,EE,000FE044,word,46030002
+patch=1,EE,000FE048,word,3C0A42A0
+patch=1,EE,000FE04C,word,448A1000
+patch=1,EE,000FE050,word,46001081
+patch=1,EE,000FE054,word,3C0A3F00
+patch=1,EE,000FE058,word,448A4000
+patch=1,EE,000FE05C,word,3C0A441F
+patch=1,EE,000FE060,word,354AE000
+patch=1,EE,000FE064,word,448A4800
+patch=1,EE,000FE068,word,3C0A43E0
+patch=1,EE,000FE06C,word,448A5000
+patch=1,EE,000FE070,word,0109502B
+patch=1,EE,000FE074,word,11400143
+patch=1,EE,000FE078,word,8D0B0000
+patch=1,EE,000FE07C,word,000B5702
+patch=1,EE,000FE080,word,240C0001
+patch=1,EE,000FE084,word,154C013F
+patch=1,EE,000FE088,word,316BFFFF
+patch=1,EE,000FE08C,word,8D0C001C
+patch=1,EE,000FE090,word,000C5602
+patch=1,EE,000FE094,word,314A006F
+patch=1,EE,000FE098,word,2419006C
+patch=1,EE,000FE09C,word,15590135
+patch=1,EE,000FE0A0,word,000C6402
+patch=1,EE,000FE0A4,word,318C00FF
+patch=1,EE,000FE0A8,word,000C6082
+patch=1,EE,000FE0AC,word,950D0008
+patch=1,EE,000FE0B0,word,31AD03FF
+patch=1,EE,000FE0B4,word,250E0020
+patch=1,EE,000FE0B8,word,000D5040
+patch=1,EE,000FE0BC,word,114C0004
+patch=1,EE,000FE0C0,word,240F0002
+patch=1,EE,000FE0C4,word,014D5021
+patch=1,EE,000FE0C8,word,154C012A
+patch=1,EE,000FE0CC,word,240F0003
+patch=1,EE,000FE0D0,word,11A00128
+patch=1,EE,000FE0D4,word,00000000
+patch=1,EE,000FE0D8,word,24070000
+patch=1,EE,000FE0DC,word,C5C40000
+patch=1,EE,000FE0E0,word,46002146
+patch=1,EE,000FE0E4,word,C5C60004
+patch=1,EE,000FE0E8,word,460031C6
+patch=1,EE,000FE0EC,word,25C40040
+patch=1,EE,000FE0F0,word,25E5FFFF
+patch=1,EE,000FE0F4,word,C4800000
+patch=1,EE,000FE0F8,word,46002129
+patch=1,EE,000FE0FC,word,46002968
+patch=1,EE,000FE100,word,C4800004
+patch=1,EE,000FE104,word,460031A9
+patch=1,EE,000FE108,word,460039E8
+patch=1,EE,000FE10C,word,24A5FFFF
+patch=1,EE,000FE110,word,14A0FFF8
+patch=1,EE,000FE114,word,24840040
+patch=1,EE,000FE118,word,46032100
+patch=1,EE,000FE11C,word,46032940
+patch=1,EE,000FE120,word,24030000
+patch=1,EE,000FE124,word,8FAA0100
+patch=1,EE,000FE128,word,3C190163
+patch=1,EE,000FE12C,word,37390140
+patch=1,EE,000FE130,word,11590004
+patch=1,EE,000FE134,word,3C190159
+patch=1,EE,000FE138,word,3739CF68
+patch=1,EE,000FE13C,word,1559000A
+patch=1,EE,000FE140,word,00000000
+patch=1,EE,000FE144,word,46042801
+patch=1,EE,000FE148,word,3C0A4416
+patch=1,EE,000FE14C,word,448A5800
+patch=1,EE,000FE150,word,460B0034
+patch=1,EE,000FE154,word,45000004
+patch=1,EE,000FE158,word,00000000
+patch=1,EE,000FE15C,word,46083034
+patch=1,EE,000FE160,word,45010093
+patch=1,EE,000FE164,word,00000000
+patch=1,EE,000FE168,word,3C0A41E8
+patch=1,EE,000FE16C,word,448A0000
+patch=1,EE,000FE170,word,46042AC1
+patch=1,EE,000FE174,word,46005832
+patch=1,EE,000FE178,word,45000019
+patch=1,EE,000FE17C,word,00000000
+patch=1,EE,000FE180,word,3C0A4180
+patch=1,EE,000FE184,word,448A0000
+patch=1,EE,000FE188,word,46063AC1
+patch=1,EE,000FE18C,word,46005832
+patch=1,EE,000FE190,word,45000013
+patch=1,EE,000FE194,word,00000000
+patch=1,EE,000FE198,word,46002024
+patch=1,EE,000FE19C,word,440A0000
+patch=1,EE,000FE1A0,word,2D4400F0
+patch=1,EE,000FE1A4,word,1080000E
+patch=1,EE,000FE1A8,word,2405001E
+patch=1,EE,000FE1AC,word,0145001A
+patch=1,EE,000FE1B0,word,0000C810
+patch=1,EE,000FE1B4,word,1720000A
+patch=1,EE,000FE1B8,word,00000000
+patch=1,EE,000FE1BC,word,46003024
+patch=1,EE,000FE1C0,word,440A0000
+patch=1,EE,000FE1C4,word,2D440100
+patch=1,EE,000FE1C8,word,10800005
+patch=1,EE,000FE1CC,word,24050011
+patch=1,EE,000FE1D0,word,0145001A
+patch=1,EE,000FE1D4,word,0000C810
+patch=1,EE,000FE1D8,word,13200072
+patch=1,EE,000FE1DC,word,00000000
+
+// ---- 2.3 [UI] Menu transitions: the captured screen stays wide ----
+// Why:    Screen transitions redraw a capture of the previous screen, which already has the 16:9 layout, as a grid of
+//         64x64 squares. Squeezed, the picture dropped back to 4:3 for a few frames.
+// Change: These squares are not squeezed.
+// How:    Primitives of exactly 64x64 px placed at multiples of 64 are left as they are.
+patch=1,EE,000FE1E0,word,46042801
+patch=1,EE,000FE1E4,word,3C0A4280
+patch=1,EE,000FE1E8,word,448A5800
+patch=1,EE,000FE1EC,word,460B0032
+patch=1,EE,000FE1F0,word,4500000D
+patch=1,EE,000FE1F4,word,46063801
+patch=1,EE,000FE1F8,word,460B0032
+patch=1,EE,000FE1FC,word,4500000A
+patch=1,EE,000FE200,word,00000000
+patch=1,EE,000FE204,word,46002024
+patch=1,EE,000FE208,word,440A0000
+patch=1,EE,000FE20C,word,314A003F
+patch=1,EE,000FE210,word,15400005
+patch=1,EE,000FE214,word,46003024
+patch=1,EE,000FE218,word,440A0000
+patch=1,EE,000FE21C,word,314A003F
+patch=1,EE,000FE220,word,11400060
+patch=1,EE,000FE224,word,00000000
+
+// ---- 2.4 [UI] Full-width pictures and full-screen fades fill the 16:9 screen ----
+// Why:    Pictures that cover the whole screen (boot-logo white, title picture, bottom bar, fades) would become a 4:3
+//         box with empty sides.
+// Change: They are not squeezed, so they cover the whole 16:9 screen.
+// How:    Primitives reaching within 16 px of both side edges are left wide. Full-screen fades are 9-slice frames
+//         (centre 8..632 x 8..504 plus 8 px borders and corners): the thin pieces in the outer 8 px that touch the top
+//         or bottom edge, or are at least 448 px tall, are left wide too (title -> main menu fade).
+patch=1,EE,000FE228,word,3C0A4180
+patch=1,EE,000FE22C,word,448A0000
+patch=1,EE,000FE230,word,46040034
+patch=1,EE,000FE234,word,45010006
+patch=1,EE,000FE238,word,00000000
+patch=1,EE,000FE23C,word,3C0A441C
+patch=1,EE,000FE240,word,448A0000
+patch=1,EE,000FE244,word,46002834
+patch=1,EE,000FE248,word,45000058
+patch=1,EE,000FE24C,word,00000000
+patch=1,EE,000FE250,word,3C0A4108
+patch=1,EE,000FE254,word,448A0000
+patch=1,EE,000FE258,word,46050034
+patch=1,EE,000FE25C,word,45000007
+patch=1,EE,000FE260,word,00000000
+patch=1,EE,000FE264,word,3C0A441D
+patch=1,EE,000FE268,word,354AE000
+patch=1,EE,000FE26C,word,448A0000
+patch=1,EE,000FE270,word,46002034
+patch=1,EE,000FE274,word,4501000D
+patch=1,EE,000FE278,word,00000000
+patch=1,EE,000FE27C,word,46083034
+patch=1,EE,000FE280,word,4501004A
+patch=1,EE,000FE284,word,00000000
+patch=1,EE,000FE288,word,3C0A43FF
+patch=1,EE,000FE28C,word,448A0000
+patch=1,EE,000FE290,word,46070034
+patch=1,EE,000FE294,word,45010045
+patch=1,EE,000FE298,word,00000000
+patch=1,EE,000FE29C,word,46063801
+patch=1,EE,000FE2A0,word,460A0034
+patch=1,EE,000FE2A4,word,45000041
+patch=1,EE,000FE2A8,word,00000000
+
+// ---- 2.5 [UI] Backgrounds, bars and corner bands touching a side edge ----
+// Why:    Menu backgrounds, bars and header bands are drawn up to the 4:3 screen edge; squeezed, they would stop short
+//         of the 16:9 edge.
+// Change: Primitives at least 64 px wide that touch a side edge:
+//         - backgrounds at least 448 px tall are not squeezed (the two-piece menu backgrounds fill 16:9);
+//         - bands anchored to a corner (side edge plus top or bottom edge) whose inner end comes nearer the centre than
+//           100 px, or that reach more than 16 px past the frame edge, are not squeezed, so they line up with the
+//           header and logo baked into the menu background (main-menu header, bottom-right www.konami.com);
+//         - other primitives whose inner end stays 100 px or more from the centre (x <= 220 / x >= 420) are stretched
+//           from the 16:9 edge to their squeezed inner end (team-select line, formation-screen side strips, bars);
+//         - the rest (panels with pictures or text, e.g. the main-menu panel 0..272) keeps its 4:3 shape.
+//         - menu panels (WE6 International): the main-menu panel starts above the top of the frame (y -20 in its
+//           448-line layout), so it counted as anchored to the top-left corner and was kept wide, losing its left and
+//           top frame lines; its frame and fill pieces that start above the top edge (less than 600 px wide) are
+//           squeezed with the panel, as in PES2.
+//         - team badges: the club and national-team badges are drawn once into a badge texture (29 x 16 px tiles every
+//           30 px at x 0..210, rows every 17 px from y 0), and the team-select grids show them from that texture at
+//           their original texture positions. Squeezed, the texture held shifted, overlapping badges (WE6 club
+//           selection), so 29 x 16 primitives exactly on that tile grid keep their place (no squeeze, and at 60 Hz no
+//           rescaling to 448 lines); badges shown on screen are never on it.
+patch=1,EE,000FE2AC,word,46042801
+patch=1,EE,000FE2B0,word,3C0A4280
+patch=1,EE,000FE2B4,word,448A5800
+patch=1,EE,000FE2B8,word,460B0034
+patch=1,EE,000FE2BC,word,4501003C
+patch=1,EE,000FE2C0,word,00000000
+patch=1,EE,000FE2C4,word,46082034
+patch=1,EE,000FE2C8,word,45010019
+patch=1,EE,000FE2CC,word,00000000
+patch=1,EE,000FE2D0,word,46054834
+patch=1,EE,000FE2D4,word,45000036
+patch=1,EE,000FE2D8,word,00000000
+patch=1,EE,000FE2DC,word,46063801
+patch=1,EE,000FE2E0,word,460A0034
+patch=1,EE,000FE2E4,word,45000031
+patch=1,EE,000FE2E8,word,00000000
+patch=1,EE,000FE2EC,word,3C0A43D2
+patch=1,EE,000FE2F0,word,448A0000
+patch=1,EE,000FE2F4,word,46002034
+patch=1,EE,000FE2F8,word,45010020
+patch=1,EE,000FE2FC,word,00000000
+patch=1,EE,000FE300,word,3C0A4424
+patch=1,EE,000FE304,word,448A0000
+patch=1,EE,000FE308,word,46050034
+patch=1,EE,000FE30C,word,4501001B
+patch=1,EE,000FE310,word,00000000
+
+// ---- 2.6 [UI] Pictures split into two pieces keep their shape ----
+// Why:    A 640 px picture drawn as a 512 px and a 128 px piece (the WE6 boot legal text) had its right piece stretched
+//         to the screen edge by the previous rule, so the right side of the text looked stretched.
+// Change: The right piece (x 512..640) is squeezed together with its left piece.
+// How:    A primitive touching the right edge that starts exactly at x 512 is squeezed normally (full-height
+//         backgrounds were already left wide above).
+patch=1,EE,000FE314,word,3C0A4400
+patch=1,EE,000FE318,word,448A0000
+patch=1,EE,000FE31C,word,46002032
+patch=1,EE,000FE320,word,45010023
+patch=1,EE,000FE324,word,00000000
+patch=1,EE,000FE328,word,10000021
+patch=1,EE,000FE32C,word,24030002
+patch=1,EE,000FE330,word,46054834
+patch=1,EE,000FE334,word,4501001D
+patch=1,EE,000FE338,word,00000000
+patch=1,EE,000FE33C,word,46063801
+patch=1,EE,000FE340,word,460A0034
+patch=1,EE,000FE344,word,45000019
+patch=1,EE,000FE348,word,00000000
+patch=1,EE,000FE34C,word,3C0A435C
+patch=1,EE,000FE350,word,448A0000
+patch=1,EE,000FE354,word,46050034
+patch=1,EE,000FE358,word,45010008
+patch=1,EE,000FE35C,word,00000000
+patch=1,EE,000FE360,word,3C0AC180
+patch=1,EE,000FE364,word,448A0000
+patch=1,EE,000FE368,word,46002034
+patch=1,EE,000FE36C,word,45010003
+patch=1,EE,000FE370,word,00000000
+patch=1,EE,000FE374,word,1000000E
+patch=1,EE,000FE378,word,24030002
+patch=1,EE,000FE37C,word,46083034
+patch=1,EE,000FE380,word,4501000A
+patch=1,EE,000FE384,word,00000000
+patch=1,EE,000FE388,word,3C0A43FF
+patch=1,EE,000FE38C,word,448A0000
+patch=1,EE,000FE390,word,46070034
+patch=1,EE,000FE394,word,45010005
+patch=1,EE,000FE398,word,00000000
+patch=1,EE,000FE39C,word,10000004
+patch=1,EE,000FE3A0,word,00000000
+patch=1,EE,000FE3A4,word,10000001
+patch=1,EE,000FE3A8,word,24070001
+patch=1,EE,000FE3AC,word,24030001
+
+// ---- 2.7 [HUD] Side radar of the vertical cameras moves out ----
+// Why:    The scoreboard and clock move toward the corners (next rule); the radar on the right side of the vertical
+//         cameras moves out with them so the HUD uses the 16:9 width.
+// Change: The radar box and its dots move 56 px right.
+// How:    The radar box (exactly x 498..606, y 162..289) is drawn first, then each dot in its own packet. The box sets
+//         a flag (000FDF08); while it is set, squeezed primitives inside x 488..616 / y 152..299 (dots may overhang the
+//         box) move 56 px right, and the first primitive outside clears it. The formation screen draws in the same area
+//         but never right after that exact box.
+patch=1,EE,000FE3B0,word,44806000
+patch=1,EE,000FE3B4,word,14600056
+patch=1,EE,000FE3B8,word,00000000
+patch=1,EE,000FE3BC,word,3C0A43F9
+patch=1,EE,000FE3C0,word,448A0000
+patch=1,EE,000FE3C4,word,46002032
+patch=1,EE,000FE3C8,word,45000014
+patch=1,EE,000FE3CC,word,00000000
+patch=1,EE,000FE3D0,word,3C0A4417
+patch=1,EE,000FE3D4,word,354A8000
+patch=1,EE,000FE3D8,word,448A0000
+patch=1,EE,000FE3DC,word,46002832
+patch=1,EE,000FE3E0,word,4500000E
+patch=1,EE,000FE3E4,word,00000000
+patch=1,EE,000FE3E8,word,3C0A4322
+patch=1,EE,000FE3EC,word,448A0000
+patch=1,EE,000FE3F0,word,46003032
+patch=1,EE,000FE3F4,word,45000009
+patch=1,EE,000FE3F8,word,00000000
+patch=1,EE,000FE3FC,word,3C0A4390
+patch=1,EE,000FE400,word,354A8000
+patch=1,EE,000FE404,word,448A0000
+patch=1,EE,000FE408,word,46003832
+patch=1,EE,000FE40C,word,45000003
+patch=1,EE,000FE410,word,240A0001
+patch=1,EE,000FE414,word,10000019
+patch=1,EE,000FE418,word,AF0ADF08
+patch=1,EE,000FE41C,word,8F0ADF08
+patch=1,EE,000FE420,word,1140001B
+patch=1,EE,000FE424,word,00000000
+patch=1,EE,000FE428,word,3C0A43F4
+patch=1,EE,000FE42C,word,448A0000
+patch=1,EE,000FE430,word,46002034
+patch=1,EE,000FE434,word,45010015
+patch=1,EE,000FE438,word,00000000
+patch=1,EE,000FE43C,word,3C0A441A
+patch=1,EE,000FE440,word,448A0000
+patch=1,EE,000FE444,word,46050034
+patch=1,EE,000FE448,word,45010010
+patch=1,EE,000FE44C,word,00000000
+patch=1,EE,000FE450,word,3C0A4318
+patch=1,EE,000FE454,word,448A0000
+patch=1,EE,000FE458,word,46003034
+patch=1,EE,000FE45C,word,4501000B
+patch=1,EE,000FE460,word,00000000
+patch=1,EE,000FE464,word,3C0A4395
+patch=1,EE,000FE468,word,354A8000
+patch=1,EE,000FE46C,word,448A0000
+patch=1,EE,000FE470,word,46070034
+patch=1,EE,000FE474,word,45010005
+patch=1,EE,000FE478,word,00000000
+patch=1,EE,000FE47C,word,3C0A4260
+patch=1,EE,000FE480,word,448A6000
+patch=1,EE,000FE484,word,10000022
+patch=1,EE,000FE488,word,00000000
+patch=1,EE,000FE48C,word,AF00DF08
+
+// ---- 2.8 [HUD] Scoreboard and clock move toward the corners ----
+// Why:    Squeezed to 4:3, the scoreboard and clock would sit far from the corners of the 16:9 screen.
+// Change: The scoreboard (flags and score, top left) moves 62 px left and the clock (top right) 52 px right.
+// How:    Squeezed primitives entirely inside y 26..45 and at least 12 px tall move: x <= 200 (scoreboard, x 56..158;
+//         with a two-digit score its second flag reaches x 174) to the left, x >= 500 (clock, x 566..612) to the right.
+//         The 12 px minimum keeps the 8 px frame pieces of the edit-mode team selector (y 34..42) in place; the match
+//         settings screen's top-left text (y 20..40) is outside the band.
+patch=1,EE,000FE490,word,3C0A41D0
+patch=1,EE,000FE494,word,448A0000
+patch=1,EE,000FE498,word,46003034
+patch=1,EE,000FE49C,word,4501001C
+patch=1,EE,000FE4A0,word,00000000
+patch=1,EE,000FE4A4,word,3C0A4234
+patch=1,EE,000FE4A8,word,448A0000
+patch=1,EE,000FE4AC,word,46070034
+patch=1,EE,000FE4B0,word,45010017
+patch=1,EE,000FE4B4,word,00000000
+patch=1,EE,000FE4B8,word,46063801
+patch=1,EE,000FE4BC,word,3C0A4140
+patch=1,EE,000FE4C0,word,448A5800
+patch=1,EE,000FE4C4,word,460B0034
+patch=1,EE,000FE4C8,word,45010011
+patch=1,EE,000FE4CC,word,00000000
+patch=1,EE,000FE4D0,word,3C0A4348
+patch=1,EE,000FE4D4,word,448A0000
+patch=1,EE,000FE4D8,word,46050034
+patch=1,EE,000FE4DC,word,45010005
+patch=1,EE,000FE4E0,word,00000000
+patch=1,EE,000FE4E4,word,3C0AC278
+patch=1,EE,000FE4E8,word,448A6000
+patch=1,EE,000FE4EC,word,10000008
+patch=1,EE,000FE4F0,word,00000000
+patch=1,EE,000FE4F4,word,3C0A43FA
+patch=1,EE,000FE4F8,word,448A0000
+patch=1,EE,000FE4FC,word,46002034
+patch=1,EE,000FE500,word,45010003
+patch=1,EE,000FE504,word,00000000
+patch=1,EE,000FE508,word,3C0A4250
+patch=1,EE,000FE50C,word,448A6000
+
+// ---- 2.9 [UI+HUD] The squeeze applied to each vertex ----
+// Change: Each vertex gets x' = 0.75x + 80 (plus the scoreboard, clock or radar move). Primitives kept wide are left
+//         alone; for stretched bars only the inner end is squeezed (vertices at or beyond the frame edges keep their
+//         place).
+patch=1,EE,000FE510,word,01C02025
+patch=1,EE,000FE514,word,01E02825
+patch=1,EE,000FE518,word,C4800000
+patch=1,EE,000FE51C,word,240A0001
+patch=1,EE,000FE520,word,106A000E
+patch=1,EE,000FE524,word,00000000
+patch=1,EE,000FE528,word,10600008
+patch=1,EE,000FE52C,word,00000000
+patch=1,EE,000FE530,word,460302C0
+patch=1,EE,000FE534,word,46085834
+patch=1,EE,000FE538,word,45010008
+patch=1,EE,000FE53C,word,00000000
+patch=1,EE,000FE540,word,460B4834
+patch=1,EE,000FE544,word,45010005
+patch=1,EE,000FE548,word,00000000
+patch=1,EE,000FE54C,word,46010002
+patch=1,EE,000FE550,word,46020000
+patch=1,EE,000FE554,word,460C0000
+patch=1,EE,000FE558,word,E4800000
+patch=1,EE,000FE55C,word,24A5FFFF
+patch=1,EE,000FE560,word,14A0FFED
+patch=1,EE,000FE564,word,24840040
+patch=1,EE,000FE568,word,00807025
+patch=1,EE,000FE56C,word,1000FED8
+patch=1,EE,000FE570,word,25ADFFFF
+patch=1,EE,000FE574,word,000B5900
+patch=1,EE,000FE578,word,010B4021
+patch=1,EE,000FE57C,word,1000FEBC
+patch=1,EE,000FE580,word,25080010
+patch=1,EE,000FE584,word,08555CC6
+patch=1,EE,000FE588,word,27BDFFF0
+
+// ---- 2.10 [UI+HUD] Hooks that run the 2D code ----
+// How:    01556C14 (packet open) jumps to 000FE000; 01557310 (packet close) jumps to 000FE014. Both return to the game
+//         after their own work.
+patch=1,EE,01556C14,word,0803F800 //24020001
+patch=1,EE,01557310,word,0803F805 //27BDFFF0

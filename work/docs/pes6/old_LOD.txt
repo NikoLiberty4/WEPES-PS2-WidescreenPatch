@@ -1,0 +1,32 @@
+gametitle=Pro Evolution Soccer 6 [SLES-54203] (E, English) CRC 7D2AF924
+comment=Max level of detail: 3D models (players) always use their most detailed version, and the Normal and Wide cameras show the 3D crowd; the pitch always uses its full-size texture
+
+// [3D] Everything in this file is a 3D rendering fix (player model, crowd and pitch detail); it has no effect on
+// menus or the HUD.
+
+[Max level of detail]
+author=NikoLiberty4
+description=3D models (players) always use their most detailed version, at any camera distance; the Normal and Wide cameras show the 3D crowd like Broadcasting; the pitch always uses its full-size grass texture
+
+// The game switches players to simpler models as the camera moves away, using a table of distances.
+// Every distance is set to 1000 so the full-detail model is always used, and the game code that
+// rewrites the table each frame is turned off.
+@@ P 1-10 @@
+
+// Crowd: the Normal camera with Medium or Long zoom ("Intermedia"/"Larga" in Spanish) and the Wide camera ("Amplia")
+// hide the 3D crowd on the four stands and show a flat crowd texture instead. Broadcasting, Normal with Close zoom
+// and the replays keep the 3D crowd. These cameras now show the 3D crowd and hide the flat texture (stand model
+// part 2 visible, part 3 hidden), so the stands look the same as with Broadcasting.
+// Normal camera, Medium and Long zoom:
+@@ P 11-12 @@
+// Wide camera:
+@@ P 13-14 @@
+
+// Pitch: the pitch is drawn in patches, and the game picks a texture detail level for each one: farther patches are
+// drawn with a fixed smaller version of the grass texture (mip level 1 or 2, TEX1 LCM = 1, K = 1.0 or 2.0) even when
+// the camera shows them large, so the grass looks blurred (turning mipmapping off in the emulator hides this). The
+// material setup at 00144038 ORs these bits into TEX1; a routine at 000FF300 now turns any fixed level into level 0,
+// so every patch uses the full-size texture. With the Close camera the grass texture (256x256, four levels) is not given a
+// fixed level but the GS's own distance-based one, so the far half of the screen still dropped to a smaller version; the
+// routine now also gives that material (TEX1 bits 0x12C) level 0. Other textures that use the GS's level keep it.
+@@ P 15-26 @@

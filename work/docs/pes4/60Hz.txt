@@ -1,0 +1,28 @@
+gametitle=X
+comment=X
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The game boots in NTSC (60 Hz) and the PAL/NTSC video-mode selector is skipped (never shown).
+// Type:         [Other] video mode; not a rendering fix.
+// Use with:     any of the other pnaches, or on its own.
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and How (technical details). Lines ending in //XXXXXXXX show the original value at that address; addresses 000FFC00-000FFC53 are unused memory that holds the new code.
+//
+// CONTENTS
+
+[Always 60 Hz (NTSC)]
+author=NikoLiberty4
+description=X
+
+// ---- [Other] Boots in NTSC and skips the video-mode selector ----
+// Why:    The PAL version asks for PAL or NTSC at every boot.
+// Change: The game boots in NTSC (60 Hz) and the selector is never shown; the screen stays black until the game starts.
+// How:    Selector: the main loop's per-frame call at 001204D0 goes through a check at 000FFC00. While the selector overlay is loaded (recognised by two of its instructions), is starting up or waiting for input (its state below 3) and the setting is NTSC, it sets the selector's state to 14, which is what "Start game" does. Boot: the call at 0011FB44 goes through a stub at 000FFC4C that sets a0 = 0 (NTSC) before the original call.
+@@ P 1-23 @@
+
+// ---- [Other] The boot part is also written at load ----
+// Why:    The boot code runs before the per-frame patches are first applied.
+// Change: None by itself; it makes sure the NTSC setting is in place from the very first frame.
+// How:    The boot hook and its stub are repeated as patch=0 lines (written once, when the game loads).
+@@ P 24-26 @@

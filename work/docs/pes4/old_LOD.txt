@@ -1,0 +1,13 @@
+gametitle=Pro Evolution Soccer 4 [SLES-52760] (E) CRC 2E68B673
+comment=Max level of detail: 3D models (players) always use their most detailed version
+
+// [3D] Everything in this file is a 3D rendering fix (player model detail); it has no effect on menus or the HUD.
+
+[Max level of detail]
+author=NikoLiberty4
+description=3D models (players) always use their most detailed version, at any camera distance
+
+// The game switches players to simpler models as the camera moves away, using a table of distances.
+// Every distance is set to 1000 so the full-detail model is always used, and the game code that
+// rewrites the table each frame is turned off.
+@@ P 1-6 @@

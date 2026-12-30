@@ -1,0 +1,65 @@
+gametitle=X
+comment=X
+
+// =====================================================================================================================
+// ABOUT THIS FILE
+// =====================================================================================================================
+// What it does: The 3D fills the 16:9 screen; menus and backgrounds reach the screen edges; the HUD, text and icons keep their 4:3 proportions; the scoreboard and some HUD icons move toward the corners.
+// Optional:     x
+// Reading it:   Each change below has a numbered heading and the fields Why (the problem), Change (what you see) and How (technical details). Lines ending in //XXXXXXXX show the original value at that address; the runs at 000FE000, 000FF780 and 000FF800-000FF8FF are new code placed in unused memory.
+// Tags:         [3D] 3D rendering, [UI] menus and boot screens, [HUD] in-match overlay, [UI+HUD] code shared by both.
+//
+// CONTENTS
+
+
+// =====================================================================================================================
+// SECTION 0 - [3D] 3D RENDERING
+// =====================================================================================================================
+
+// ---- [3D] Hor+ widescreen projection ----
+// Change: Every 3D scene (match, replays, the 3D player models in menus) fills the 16:9 screen with a wider view instead of a stretched 4:3 picture. No 2D sprite is touched.
+// How:    From the PCSX2 database patch by El_Patas (the horizontal axis and a render fix).
+gsaspectratio=16:9
+@@ P 1-4 @@
+
+// =====================================================================================================================
+// SECTION 0 - [UI/HUD] 2D RENDERING (menus, boot screens and the in-match HUD)
+// =====================================================================================================================
+
+// ---- [UI+HUD] 2D squeeze and per-sprite rules in the vertex converters ----
+// Why:    After the hor+ 3D the game still draws its 2D for a 4:3 screen, so on a 16:9 screen it would look stretched, and backgrounds would stop at the 4:3 frame.
+// Change: Every 2D sprite is squeezed to 3/4 width around the screen centre, so the 2D keeps its 4:3 proportions. Rules on top of the squeeze:
+//         - [UI] full-width bottom bars (e.g. the button-prompt bar of the half-time menu) and full-screen quads (the white background of the boot logo screens, full-screen fades) keep their full width, so they fill the 16:9 screen; the logo pictures stay at 4:3;
+//         - [UI] a menu quad at least 128 px wide that reaches the 4:3 edge keeps its edge corners unsqueezed, so backgrounds, bars and panels reach the 16:9 edges while everything inside stays at 4:3 proportions (not for side panels narrower than 384 px whose inner end is more than 115 px from the centre, and not for the match HUD boxes and banners);
+//         - [UI] a menu quad lying entirely beyond the 4:3 picture (e.g. a repeated copy of the "P T" label in Negociaciones) is moved off screen, so the wider picture does not show it;
+//         - [HUD] during a match the scoreboard (flags, score, half and clock at the top right) moves 52 px right and 10 px down, as in PES4; the pre-match line-up banner in that corner stays in place;
+//         - [HUD] the advantage icon (top left while the referee plays on) moves 52 px left and 10 px down, mirroring the scoreboard;
+//         - [HUD] the "Entrada"/"Salida" arrows and labels of the substitution panel move into the panel's dark box, next to the player numbers.
+// How:    The game converts one vertex per call through a function pointer (gp-0x6B50) to one of two converters (bilinear at 010EBBC0, point-sampled at 010EBC00). Both jump to new code at 000FE000 that squeezes x (x' = 0.75x around the GS centre) and applies the rules. The calls come 4 in a row from one sprite's vertex array, so the rules are decided at a sprite's first vertex from all 4 corners and kept for the other 3 (state block at 000FDF00).
+@@ P 5-303 @@
+
+// ---- [UI] Clip boxes of list panels are squeezed too ----
+// Why:    List panels (team selection etc.) set a GS SCISSOR clip rectangle in unsqueezed pixels, so squeezed sprites near the panel's inner edge (e.g. position badges) were clipped away.
+// Change: The clip rectangles are squeezed the same way, so badges are not cut off. Full-width clip rectangles (0..511) are left alone.
+// How:    The clip-node emitter's "ld a2,0x30(s1)" at 010E44FC calls a routine at 000FF800 that loads the scissor and squeezes x0/x1 (x' = 0.75x + 64 around pixel 256).
+@@ P 304-327 @@
+
+// ---- [UI] Edit mode: the clip box around the 3D player close-up is squeezed ----
+// Why:    The 3D model is drawn inside a clip box (GS SCISSOR) set in unsqueezed pixels, so the right side of the squeezed player was cut off.
+// Change: The model is not cut off.
+// How:    The scissor emit loads the box with "ld a2,0x108(s0)" at 011F4E38; that now calls a copy of the scissor routine at 000FF780 (the same squeeze as the menu panels above, as in PES4).
+@@ P 328-351 @@
+
+// ---- [HUD] Player marker stays over the player; nameplates keep their place ----
+// Why:    The match HUD layer (018EE7E0) holds both the 3D-anchored player marker and the bottom nameplates and radar. Applying pos.x *= 4/3 (which cancels the squeeze for 3D-anchored sprites) to every sprite in it kept the nameplate panels and position labels at their 4:3 positions while the player names (another layer) were squeezed, so they came apart.
+// Change: The marker stays over the player and the nameplates stay together.
+// How:    The vertex recompute hook jumps to 000FF880, which applies the 4/3 only to HUD-layer sprites drawn with the marker arrow's texture (00873580, in the static HUD texture area). An earlier version took every sprite whose texture differed from the layer's first sprite, but that also widened the goal score banner and scattered its pieces.
+@@ P 352-367 @@
+// Part:   the recompute hook (its delay slot loads the HUD layer pointer's high half, 018F0000)
+@@ P 368-369 @@
+
+// ---- [HUD] Side radar of the vertical cameras moves out ----
+// Why:    The side radar sits at x 144 (right) or -239 (left), inside the scoreboard once the 2D is squeezed.
+// Change: The radar moves 44 px outward (52 px like the scoreboard, less 8 px), so its outer edge lines up with the scoreboard crests.
+// How:    The match code keeps a radar layout table at 018DE550 (x, y, width, height for the bottom, top, right and left radar); the side entries become x 202.67 / -297.67 (44 px / 0.75, because the 2D is squeezed afterwards). The box is built from the table when the radar is set up, and the dots every frame. The table is only in memory during a match, so the two writes only happen when the radar code is loaded (16-bit check: the instruction at 016CC368 reads E550).
+@@ P 370-372 @@
